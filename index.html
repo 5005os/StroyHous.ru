@@ -233,7 +233,8 @@
   }
   function loadProducts(){
     apiGet('/products').then(data=>{
-      allProducts=(data||[]).map(adaptProduct);
+      // архивные товары (in_stock = -1) на сайте не показываем
+      allProducts=(data||[]).filter(p=>p.in_stock!==-1).map(adaptProduct);
       renderCats();renderProducts();
     }).catch(e=>{document.getElementById('products').innerHTML='<div class="empty">Не удалось загрузить товары.<br>Обновите страницу.</div>';console.error(e);});
   }
