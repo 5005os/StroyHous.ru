@@ -166,29 +166,17 @@
         <input id="login-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
         <input id="login-pass" class="field" type="text" placeholder="Пароль">
         <button class="checkout-btn" id="login-btn" onclick="doLogin()">Войти</button>
-        <button onclick="showForgot()" style="width:100%;background:none;border:none;color:var(--accent);margin-top:12px;cursor:pointer;font-family:inherit;font-size:14px;">Забыли пароль?</button>
+        <button onclick="setAuthMode('reg')" style="width:100%;background:none;border:none;color:var(--accent);margin-top:12px;cursor:pointer;font-family:inherit;font-size:14px;">Забыли пароль? Зарегистрируйтесь заново</button>
       </div>
 
-      <!-- РЕГИСТРАЦИЯ: имя + телефон + пароль (без SMS) -->
+      <!-- РЕГИСТРАЦИЯ: имя + телефон + пароль (без SMS). Повторная регистрация на тот же номер задаёт новый пароль. -->
       <div id="step-reg-phone" class="hidden">
         <input id="reg-name" class="field" type="text" placeholder="Ваше имя">
         <input id="reg-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
         <input id="reg-pass" class="field" type="text" placeholder="Придумайте пароль">
-        <p style="color:var(--muted);font-size:13px;margin:-6px 0 12px;">Пароль любой — цифры или буквы. Запомните его!</p>
+        <p style="color:var(--muted);font-size:13px;margin:-6px 0 12px;">Пароль любой — цифры или буквы. Запомните его! Если забыли — зарегистрируйтесь заново на тот же номер, пароль обновится.</p>
         <button class="checkout-btn" id="reg-send-btn" onclick="regFinish()">Зарегистрироваться</button>
       </div>
-
-      <!-- ЗАБЫЛ ПАРОЛЬ: телефон + новый пароль (без SMS) -->
-      <div id="step-forgot-phone" class="hidden">
-        <p style="color:var(--muted);margin-bottom:10px;">Введите телефон и придумайте новый пароль</p>
-        <input id="forgot-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
-        <input id="forgot-pass" class="field" type="text" placeholder="Новый пароль">
-        <button class="checkout-btn" onclick="forgotFinish()">Сохранить новый пароль</button>
-        <button onclick="setAuthMode('login')" style="width:100%;background:none;border:none;color:var(--muted);margin-top:12px;cursor:pointer;font-family:inherit;font-size:14px;">← Назад ко входу</button>
-      </div>
-
-      <!-- (экран кода удалён — SMS больше нет) -->
-      <div id="step-forgot-new" class="hidden"></div>
 
     </div>
   </div>
@@ -520,10 +508,10 @@
   function closeLogin(){document.getElementById('login-modal').classList.remove('open');}
   document.getElementById('login-modal').addEventListener('click',e=>{if(e.target.id==='login-modal')closeLogin();});
 
-  let regPhone='', forgotPhone='';
+  let regPhone='';
   // показать нужный экран, скрыть остальные
   function showAuthStep(id){
-    ['step-login','step-reg-phone','step-forgot-phone','step-forgot-new'].forEach(s=>{
+    ['step-login','step-reg-phone'].forEach(s=>{
       const el=document.getElementById(s);
       if(el)el.classList.toggle('hidden',s!==id);
     });
@@ -577,20 +565,6 @@
     }).catch(e=>{btn.disabled=false;btn.textContent='Зарегистрироваться';alert('Ошибка регистрации. Возможно, номер уже зарегистрирован.');console.error(e);});
   }
 
-  // ===== ЗАБЫЛ ПАРОЛЬ (без SMS — просто новый пароль по номеру) =====
-  function showForgot(){document.getElementById('auth-tabs').classList.add('hidden');document.getElementById('login-title').textContent='Восстановление';showAuthStep('step-forgot-phone');}
-  function forgotFinish(){
-    const phone=document.getElementById('forgot-phone').value.trim();
-    const pass=document.getElementById('forgot-pass').value.trim();
-    if(phone.replace(/\D/g,'').length<11){alert('Введите корректный номер');return;}
-    if(!pass){alert('Придумайте новый пароль');return;}
-    forgotPhone=phone.replace(/\D/g,'');
-    apiSend('/reset-password','POST',{phone:forgotPhone,password:pass}).then(()=>{
-      alert('Пароль изменён! ✅\nТеперь войдите с новым паролем.');
-      setAuthMode('login');
-      document.getElementById('login-phone').value=phone;
-    }).catch(e=>{const msg=String(e.message||'');if(msg.indexOf('404')>=0||msg.indexOf('не зарегист')>=0)alert('Этот номер не зарегистрирован');else alert('Ошибка');console.error(e);});
-  }
   let pendingName='';
   function logout(){user=null;localStorage.removeItem('sh_user');updateLoginChip();updateProfile();}
   function updateLoginChip(){
