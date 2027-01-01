@@ -110,22 +110,6 @@
   .mini .pic{margin-bottom:7px;border-radius:10px;}
   .mini .price{font-size:15px;padding:0 3px;}
   .mini .card-name{font-size:12.5px;padding:0 3px;min-height:0;}
-  /* витрина на главной: «Сухие смеси» */
-  .promo-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
-  .promo-h button{font-size:14px;font-weight:700;color:var(--accent);white-space:nowrap;}
-  .promo-cats{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:12px;scroll-snap-type:x proximity;}
-  .promo-cats::-webkit-scrollbar{display:none;}
-  .pcat{flex:0 0 96px;scroll-snap-align:start;background:var(--surface);border-radius:15px;padding:7px 7px 10px;text-align:left;min-width:0;}
-  .pcat .pic{margin-bottom:7px;border-radius:10px;}
-  .pcat b{display:block;font-size:12.5px;line-height:1.25;font-weight:700;padding:0 3px;}
-  .pcat span{display:block;font-size:12px;color:var(--muted);margin-top:2px;padding:0 3px;}
-  #promo-wrap{margin-bottom:6px;}
-  @media(min-width:980px){
-    .promo-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));overflow:visible;}
-    .pcat{flex:none;}
-    #promo.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;}
-    #promo .mini:nth-child(n+7){display:none;}
-  }
 
   .foot{margin:36px 0 10px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.7;}
   .foot a{color:var(--text);text-decoration:none;font-weight:600;}
@@ -312,11 +296,6 @@
 
 <main class="container">
   <section id="view-catalog">
-    <div id="promo-wrap" class="hidden">
-      <div class="row-title promo-h"><span>Сухие смеси</span><button data-act="cat" data-cat="Смеси строительные">Все <span id="promo-n"></span> →</button></div>
-      <div class="promo-cats" id="promo-cats"></div>
-      <div class="strip" id="promo"></div>
-    </div>
     <div id="recent-wrap" class="hidden"><div class="row-title">Вы смотрели</div><div class="strip" id="recent"></div></div>
     <div class="chips" id="cats"></div>
     <div class="chips sub hidden" id="subcats"></div>
@@ -493,6 +472,25 @@ function setProducts(arr){
 }
 function resolveId(id){id=String(id);return byId[id]?id:(alias[id]||id);}
 const inCat=(p,c)=>!c||(p.cats||[]).some(x=>x===c||x.indexOf(c+'/')===0);
+// главная («Все товары») начинается с сухих смесей; этот раздел и первым в списке категорий
+const FIRST_CAT='Смеси строительные';
+const catOrder=(a,b)=>(b===FIRST_CAT)-(a===FIRST_CAT)||a.localeCompare(b,'ru');
+// порядок внутри смесей: по очереди штукатурка, шпаклёвка, клей, стяжка, наливной пол (сначала известные марки), потом остальное
+const MIX_CORE=['Штукатурки','Шпаклевка','Плиточный клей','Смеси для стяжки и кладки','Наливной пол'];
+const BRANDS=['knauf','кнауф','ceresit','церезит','волма','основит','unis','юнис','vetonit','ветонит','старатели','litokol','литокол','weber','вебер','плитонит','plitonit'];
+const brandRank=p=>{const n=p.name.toLowerCase();const i=BRANDS.findIndex(b=>n.indexOf(b)>=0);return i<0?99:i;};
+function mixOrder(arr){
+  const groups=MIX_CORE.map(()=>[]), rest=[];
+  for(const p of arr){
+    const subs=(p.cats||[]).filter(x=>x.indexOf(FIRST_CAT+'/')===0).map(x=>x.slice(FIRST_CAT.length+1));
+    const i=MIX_CORE.findIndex(s=>subs.indexOf(s)>=0);
+    (i>=0?groups[i]:rest).push(p);
+  }
+  groups.forEach(g=>g.sort((a,b)=>brandRank(a)-brandRank(b)));
+  const out=[];
+  for(let i=0;groups.some(g=>g.length>i);i++)for(const g of groups)if(g[i])out.push(g[i]);
+  return out.concat(rest.sort((a,b)=>brandRank(a)-brandRank(b)));
+}
 
 // ---------- категории ----------
 function catTree(){
@@ -507,7 +505,7 @@ function catTree(){
   return tree;
 }
 function renderCats(){
-  const tree=catTree(), mains=Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru'));
+  const tree=catTree(), mains=Object.keys(tree).sort(catOrder);
   const main=curCat.split('/')[0];
   $('cats').innerHTML=`<button class="chip${!curCat?' on':''}" data-act="cat" data-cat="">Все товары</button>`+mains.map(m=>`<button class="chip${main===m?' on':''}" data-act="cat" data-cat="${esc(m)}">${esc(m)}</button>`).join('');
   const subEl=$('subcats');
@@ -520,7 +518,7 @@ function renderCats(){
   requestAnimationFrame(()=>document.querySelectorAll('.chips .chip.on').forEach(b=>b.scrollIntoView({block:'nearest',inline:'center'})));
 }
 function renderTree(){
-  const tree=catTree(), mains=Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru'));
+  const tree=catTree(), mains=Object.keys(tree).sort(catOrder);
   $('tree').innerHTML=`<button class="dr-item" data-act="cat" data-cat="">Все товары <span class="n">${countCards('')}</span></button>`+mains.map((m,i)=>{
     const subs=Object.keys(tree[m].subs).sort((a,b)=>a.localeCompare(b,'ru'));
     return `<button class="dr-item" data-act="${subs.length?'tree-toggle':'cat'}" data-cat="${esc(m)}" data-i="${i}">${esc(m)} <span class="n">${subs.length?'▾':countCards(m)}</span></button>`+
@@ -563,7 +561,10 @@ function searchList(q){
 function applyFilters(){
   let arr;
   if(query){arr=searchList(query);if(sortMode==='default')arr=arr.slice().sort((a,b)=>b._score-a._score);}
-  else arr=collapse(products.filter(p=>inCat(p,curCat)));
+  else{
+    arr=collapse(products.filter(p=>inCat(p,curCat)));
+    if(!curCat&&sortMode==='default'){const first=[],rest=[];for(const p of arr)(inCat(p,FIRST_CAT)?first:rest).push(p);arr=mixOrder(first).concat(rest);}
+  }
   const pr=p=>p.price>0?p.price:Infinity;
   if(sortMode==='cheap')arr=arr.slice().sort((a,b)=>pr(a)-pr(b));
   else if(sortMode==='expensive')arr=arr.slice().sort((a,b)=>(b.price||0)-(a.price||0));
@@ -607,41 +608,7 @@ function refreshCards(id){
     c.querySelector('.fav').classList.toggle('on',!!favorites[id]);
   });
 }
-// ---------- витрина на главной: «Сухие смеси» ----------
-const PROMO={cat:'Смеси строительные',short:{'Смеси для стяжки и кладки':'Стяжка и кладка','Затирки для швов плитки':'Затирки','Огнеупорные смеси':'Огнеупорные'},noStrip:['Добавки для бетона']};
-const BRANDS=['knauf','кнауф','ceresit','церезит','волма','основит','unis','юнис','vetonit','ветонит','старатели','litokol','weber','вебер','плитонит','plitonit'];
-const brandRank=p=>{const n=p.name.toLowerCase();const i=BRANDS.findIndex(b=>n.indexOf(b)>=0);return i<0?99:i;};
-let promoKey='',promoEmpty=true;
-function renderPromo(){
-  const wrap=$('promo-wrap');
-  if(curCat||query||!products.length){wrap.classList.add('hidden');return;}
-  const key=products.length+'|'+(products[0]&&products[0].id);
-  if(promoKey!==key){
-    promoKey=key;
-    const all=collapse(products.filter(p=>inCat(p,PROMO.cat)));
-    const subs={};
-    for(const p of all)for(const c of (p.cats||[]))if(c.indexOf(PROMO.cat+'/')===0)(subs[c]||(subs[c]=[])).push(p);
-    const order=Object.keys(subs).sort((a,b)=>subs[b].length-subs[a].length);
-    const pick=arr=>arr.filter(p=>p.price>0).sort((a,b)=>brandRank(a)-brandRank(b)||(a.image?0:1)-(b.image?0:1));
-    $('promo-n').textContent=all.length;
-    // у каждого раздела своя картинка: товар, который лежит именно в нём и ещё не показан
-    const used={};
-    $('promo-cats').innerHTML=order.map(c=>{
-      const s=c.slice(PROMO.cat.length+1), cand=pick(subs[c]).filter(x=>x.image&&!used[x.id]);
-      const p=cand.find(x=>(x.cats||[])[0]===c)||cand[0]||subs[c][0], n=countCards(c);
-      if(p)used[p.id]=1;
-      return `<button class="pcat" data-act="cat" data-cat="${esc(c)}"><div class="pic">${picHTML(p&&p.image,s)}</div><b>${esc(PROMO.short[s]||s)}</b><span>${n} ${plural(n,'товар','товара','товаров')}</span></button>`;
-    }).join('');
-    // товары — по очереди из каждого раздела, сначала известные марки
-    const queues=order.filter(c=>PROMO.noStrip.indexOf(c.slice(PROMO.cat.length+1))<0).map(c=>pick(subs[c]).filter(x=>!used[x.id])), out=[], seen={};
-    for(let r=0;out.length<12&&queues.some(q=>q[r]);r++)for(const q of queues){const p=q[r];if(p&&!seen[p.id]){seen[p.id]=1;out.push(p);if(out.length>=12)break;}}
-    $('promo').innerHTML=out.map(miniHTML).join('');
-    promoEmpty=!all.length;
-  }
-  wrap.classList.toggle('hidden',promoEmpty);
-}
 function renderRecent(){
-  renderPromo();
   const items=recent.map(id=>byId[id]).filter(Boolean).slice(0,12);
   const show=items.length>=2&&!curCat&&!query;
   $('recent-wrap').classList.toggle('hidden',!show);
