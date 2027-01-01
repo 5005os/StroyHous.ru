@@ -4,9 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StroyHous — Магазин стройматериалов</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
 <script>
   // адрес твоего сервера
-  const API="https://api.stroyhous.ru/api";
+  const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname); const API=LOCAL?"http://localhost:3000/api":"https://api.stroyhous.ru/api";
   // помощник для запросов к серверу
   async function apiGet(path){const r=await fetch(API+path);if(!r.ok)throw new Error('GET '+path);return r.json();}
   async function apiSend(path,method,body){const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok){let e={};try{e=await r.json();}catch(_){}throw new Error(e.error||method+' '+path);}return r.json();}
@@ -19,7 +22,8 @@
   body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);padding-bottom:90px;min-height:100vh;}
   .container{max-width:1100px;margin:0 auto;padding:0 16px;}
   .topbar{display:flex;justify-content:space-between;align-items:center;padding:24px 0 16px;}
-  .logo{font-size:34px;font-weight:800;letter-spacing:-1px;}
+  .logo{font-size:34px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:12px;}
+  .logo-mark{flex-shrink:0;display:block;}
   .logo span{color:var(--accent);}
   .login-btn{padding:11px 18px;border-radius:14px;background:var(--surface2);border:none;cursor:pointer;color:var(--text);font-family:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;}
   .login-btn.logged{color:var(--accent);}
@@ -79,7 +83,7 @@
   .dot{width:10px;height:10px;border-radius:50%;background:var(--green);}
   .divider{height:1px;background:var(--border);margin:18px 0;}
   .sheet-h{font-size:19px;font-weight:700;margin-bottom:8px;}
-  .sheet-desc{color:var(--muted);line-height:1.6;}
+  .sheet-desc{color:var(--muted);line-height:1.6;white-space:pre-line;}
   .delivery-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;}
   .delivery-row .left{display:flex;align-items:center;gap:12px;font-weight:600;}
   .delivery-row .ico{font-size:22px;}
@@ -120,7 +124,7 @@
   <div id="view-catalog">
     <div class="topbar">
       <button onclick="openCatMenu()" style="background:var(--surface2);border:none;width:46px;height:46px;border-radius:12px;color:var(--text);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">☰</button>
-      <div class="logo">Stroy<span>Hous</span></div>
+      <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#f97316"/><path d="M29.5 12a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v7.6l-4.5-3.6z" fill="#fff"/><path d="M14 22.5v13.5h20V22.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M8.5 24 24 11.5 39.5 24" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="20.5" y="27" width="7" height="9" rx="1.2" fill="#fff"/><path d="M14 36h20" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg><div>Stroy<span>Hous</span></div></div>
       <div style="width:46px;flex-shrink:0;"></div>
     </div>
     <input id="search-input" class="field" placeholder="🔍 Поиск товаров…" oninput="doSearch()" style="margin-bottom:14px;">
@@ -169,12 +173,19 @@
         <button onclick="setAuthMode('reg')" style="width:100%;background:none;border:none;color:var(--accent);margin-top:12px;cursor:pointer;font-family:inherit;font-size:14px;">Забыли пароль? Зарегистрируйтесь заново</button>
       </div>
 
-      <!-- РЕГИСТРАЦИЯ: имя + телефон + пароль (без SMS). Повторная регистрация на тот же номер задаёт новый пароль. -->
+      <!-- РЕГИСТРАЦИЯ: имя + телефон + пароль + код из Telegram-бота. Повторная регистрация на тот же номер (с кодом) задаёт новый пароль. -->
       <div id="step-reg-phone" class="hidden">
         <input id="reg-name" class="field" type="text" placeholder="Ваше имя">
         <input id="reg-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
         <input id="reg-pass" class="field" type="text" placeholder="Придумайте пароль">
         <p style="color:var(--muted);font-size:13px;margin:-6px 0 12px;">Пароль любой — цифры или буквы. Запомните его! Если забыли — зарегистрируйтесь заново на тот же номер, пароль обновится.</p>
+        <!-- подтверждение номера через Telegram-бота (показывается, если бот включён на сервере) -->
+        <div id="reg-tg" class="hidden" style="background:var(--surface2);border-radius:14px;padding:14px;margin-bottom:12px;">
+          <div style="font-weight:700;margin-bottom:6px;">Подтвердите номер в Telegram</div>
+          <div style="color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:10px;">1. Откройте бота и нажмите <b>Старт</b><br>2. Нажмите <b>«📱 Отправить мой номер»</b><br>3. Введите код из бота сюда</div>
+          <a id="reg-tg-link" href="#" target="_blank" rel="noopener" class="checkout-btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px;background:#229ED9;">Открыть бота в Telegram</a>
+          <input id="reg-code" class="field" type="text" inputmode="numeric" maxlength="6" placeholder="Код из Telegram" style="margin-bottom:0;">
+        </div>
         <button class="checkout-btn" id="reg-send-btn" onclick="regFinish()">Зарегистрироваться</button>
       </div>
 
@@ -555,17 +566,25 @@
     if(phone.replace(/\D/g,'').length<11){alert('Введите корректный номер телефона');return;}
     if(!pass){alert('Придумайте пароль');return;}
     const ph=phone.replace(/\D/g,'');
+    const code=(document.getElementById('reg-code').value||'').replace(/\D/g,'');
+    if(tgBot.enabled&&code.length!==6){alert('Введите 6-значный код из Telegram-бота.\nОткройте бота, нажмите «Старт» и «Отправить мой номер».');return;}
     const btn=document.getElementById('reg-send-btn');btn.disabled=true;btn.textContent='Регистрируем…';
-    apiSend('/register','POST',{phone:ph,name:name,password:pass}).then(res=>{
+    apiSend('/register','POST',{phone:ph,name:name,password:pass,code:code}).then(res=>{
       btn.disabled=false;btn.textContent='Зарегистрироваться';
       user={name:name,phone:ph};
       localStorage.setItem('sh_user',JSON.stringify(user));
       closeLogin();updateLoginChip();updateProfile();
       alert('Регистрация завершена! ✅\nТеперь вы можете входить по телефону и паролю.');
-    }).catch(e=>{btn.disabled=false;btn.textContent='Зарегистрироваться';alert('Ошибка регистрации. Возможно, номер уже зарегистрирован.');console.error(e);});
+    }).catch(e=>{btn.disabled=false;btn.textContent='Зарегистрироваться';const m=String(e.message||'');alert(/код|Telegram|попыток/i.test(m)?m:'Ошибка регистрации. Попробуйте ещё раз.');console.error(e);});
   }
 
   let pendingName='';
+  // Telegram-бот для кода подтверждения: сервер сообщает, включён ли он
+  let tgBot={enabled:false,username:''};
+  apiGet('/tg-bot').then(b=>{tgBot=b||tgBot;if(tgBot.enabled&&tgBot.username){
+    document.getElementById('reg-tg').classList.remove('hidden');
+    document.getElementById('reg-tg-link').href='https://t.me/'+tgBot.username+'?start=reg';
+  }}).catch(()=>{});
   function logout(){user=null;localStorage.removeItem('sh_user');updateLoginChip();updateProfile();}
   function updateLoginChip(){
     const chip=document.getElementById('login-chip');
@@ -694,7 +713,7 @@
       if(!msgs.length){box.innerHTML='<div style="text-align:center;color:var(--muted);padding:40px 0;">Напишите первое сообщение менеджеру 👋</div>';return;}
       box.innerHTML=msgs.map(m=>{
         const mine=m.sender==='client';
-        const img=m.image?`<img src="${m.image.indexOf('http')===0?m.image:'https://api.stroyhous.ru'+m.image}" style="max-width:200px;border-radius:10px;margin-top:${m.text?'6px':'0'};display:block;">`:'';
+        const img=m.image?`<img src="${m.image.indexOf('http')===0?m.image:(LOCAL?'http://localhost:3000':'https://api.stroyhous.ru')+m.image}" style="max-width:200px;border-radius:10px;margin-top:${m.text?'6px':'0'};display:block;">`:'';
         const time=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
         return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin-bottom:10px;"><div style="max-width:75%;background:${mine?'var(--accent)':'var(--surface2)'};color:${mine?'#fff':'var(--text)'};padding:10px 14px;border-radius:16px;border-bottom-${mine?'right':'left'}-radius:4px;">${m.text?`<div>${m.text}</div>`:''}${img}<div style="font-size:11px;opacity:.7;margin-top:4px;text-align:right;">${time}</div></div></div>`;
       }).join('');
