@@ -921,10 +921,13 @@ function orderHTML(o){
   const dt=o.created_at?new Date(o.created_at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
   const items=(o.items||[]).map(it=>`${esc(it.name)} × ${esc(it.qty)}${it.unit&&it.unit!=='шт'?' '+esc(it.unit):''}`).join('<br>');
   let status;
-  if(step<0)status='<div style="background:rgba(59,130,246,.14);border-radius:12px;padding:12px;text-align:center;"><b style="color:#60a5fa;">🕓 Новый заказ</b><div class="muted" style="font-size:13px;margin-top:3px;">Менеджер проверяет и скоро свяжется с вами</div></div>';
+  const cancelled=o.status==='Отменён'||step<=-2;
+  if(cancelled)status='<div style="background:rgba(239,68,68,.12);border-radius:12px;padding:12px;text-align:center;"><b style="color:#f87171;">❌ Заказ отменён</b><div class="muted" style="font-size:13px;margin-top:3px;">Если это ошибка — напишите нам в чат</div></div>';
+  else if(step<0)status='<div style="background:rgba(59,130,246,.14);border-radius:12px;padding:12px;text-align:center;"><b style="color:#60a5fa;">🕓 Новый заказ</b><div class="muted" style="font-size:13px;margin-top:3px;">Менеджер проверяет и скоро свяжется с вами</div></div>';
   else status='<div class="steps">'+steps.map((s,i)=>`<div class="s${i<=step?' on':''}"><i>${i<=step?'✓':i+1}</i>${esc(s)}</div>`).join('<div class="ln"></div>')+'</div>';
   let pay='';
-  if(o.paid)pay='<div class="ok" style="margin-top:12px;text-align:center;font-weight:700;">✅ Оплачено онлайн</div>';
+  if(cancelled)pay='';
+  else if(o.paid)pay='<div class="ok" style="margin-top:12px;text-align:center;font-weight:700;">✅ Оплачено онлайн</div>';
   else if(o.pay_type==='cash'||o.paid_cash)pay=`<div style="margin-top:12px;text-align:center;font-weight:600;" class="${step>=steps.length-1?'ok':'muted'}">${step>=steps.length-1?'✅ Оплачено наличными':'💵 Оплата при получении'}</div>`;
   else if(step===0)pay=`<button class="btn big" style="margin-top:12px;" data-act="pay" data-order="${esc(o.id)}">Оплатить картой — ${money(o.total)} ₽</button>`;
   const dc=Number(o.delivery_cost)||0;
