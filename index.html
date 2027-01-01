@@ -259,6 +259,14 @@
   .msg.me>div{background:var(--accent);color:#fff;border-radius:16px;border-bottom-right-radius:4px;}
   .msg img{max-width:220px;border-radius:10px;margin-top:6px;cursor:pointer;}
   .msg time{display:block;font-size:11px;opacity:.7;margin-top:3px;text-align:right;}
+  .msg .who{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px;white-space:nowrap;}
+  .msg.ai>div{background:var(--surface);border:1px solid var(--border);}
+  .msg a.plink{color:var(--accent);font-weight:600;}
+  .msg .dots{display:inline-flex;gap:4px;padding:4px 0 2px;}
+  .msg .dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:dot 1.2s infinite;}
+  .msg .dots i:nth-child(2){animation-delay:.2s;}.msg .dots i:nth-child(3){animation-delay:.4s;}
+  @keyframes dot{0%,80%,100%{opacity:.25;}40%{opacity:1;}}
+  .ai-bar{margin-top:8px;font-size:13px;line-height:1.45;color:var(--muted);}
   .chat-input{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px;}
   .chat-input>div{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:center;}
   .chat-input .field{margin:0;flex:1;}
@@ -1081,31 +1089,60 @@ let chatTimer=null, chatCount=-1;
 function openChat(){
   const box=$('view-chat');
   if(!user){box.innerHTML=`<div class="done"><div class="big-ico">💬</div><h2 style="font-size:22px;margin-bottom:8px;">Чат с менеджером</h2><p class="muted" style="margin-bottom:20px;">Войдите, чтобы написать менеджеру.<br>Или позвоните: <a href="tel:+79250087788" style="color:var(--accent);text-decoration:none;font-weight:700;">${MANAGER_PHONE}</a></p><button class="btn big" style="max-width:300px;margin:0 auto;" data-act="login">Войти</button></div>`;return;}
-  box.innerHTML=`<div class="chat-head"><b style="font-size:18px;">Менеджер StroyHous</b><br><a href="tel:+79250087788" style="color:var(--accent);font-size:14px;text-decoration:none;">📞 ${MANAGER_PHONE}</a></div><div class="msgs" id="msgs"><div class="loading"><div class="spinner"></div></div></div><div class="chat-input"><div><label aria-label="Отправить фото">📎<input type="file" accept="image/*" id="chat-file" hidden></label><input id="chat-text" class="field" placeholder="Сообщение…" maxlength="2000" enterkeyhint="send"><button class="send" data-act="chat-send" aria-label="Отправить">➤</button></div></div>`;
+  box.innerHTML=`<div class="chat-head"><b style="font-size:18px;" id="chat-title">Менеджер StroyHous</b><br><a href="tel:+79250087788" style="color:var(--accent);font-size:14px;text-decoration:none;">📞 ${MANAGER_PHONE}</a><div class="ai-bar hidden" id="ai-bar"></div></div><div class="msgs" id="msgs"><div class="loading"><div class="spinner"></div></div></div><div class="chat-input"><div><label aria-label="Отправить фото">📎<input type="file" accept="image/*" id="chat-file" hidden></label><input id="chat-text" class="field" placeholder="Сообщение…" maxlength="2000" enterkeyhint="send"><button class="send" data-act="chat-send" aria-label="Отправить">➤</button></div></div>`;
   $('chat-text').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
   $('chat-file').addEventListener('change',e=>sendChatPhoto(e.target));
-  chatCount=-1;loadChat();
-  clearInterval(chatTimer);chatTimer=setInterval(()=>{if(!$('view-chat').classList.contains('hidden')&&user&&!document.hidden)loadChat();},5000);
+  chatCount=-1;loadChat();loadAiState();
+  clearInterval(chatTimer);chatTimer=setInterval(()=>{if(!$('view-chat').classList.contains('hidden')&&user&&!document.hidden){loadChat();loadAiState();}},5000);
 }
+// ИИ-помощник: отвечает ли он сейчас и «печатает» ли (на старом сервере его нет — тогда просто не показываем)
+let aiSt=null, aiFast=null, aiMissing=false;
+async function loadAiState(){
+  if(!user||aiMissing)return;
+  try{aiSt=await api('/ai/state/'+user.phone);}catch(e){if(e.status===404)aiMissing=true;aiSt=null;}
+  renderAiBar();
+  const fast=!!(aiSt&&aiSt.typing);
+  if(fast&&!aiFast)aiFast=setInterval(()=>{if($('view-chat').classList.contains('hidden')||document.hidden||!user)return;loadChat();loadAiState();},1500);
+  else if(!fast&&aiFast){clearInterval(aiFast);aiFast=null;loadChat();}
+}
+function renderAiBar(){
+  const bar=$('ai-bar');if(!bar)return;
+  const mode=aiSt?aiSt.mode:'';
+  bar.classList.toggle('hidden',mode!=='on'&&mode!=='handoff');
+  bar.textContent=mode==='on'?'🤖 Сейчас отвечает ИИ-помощник: подберёт товар и оформит заказ. Нужен человек — напишите «менеджер».':mode==='handoff'?'🙋 Менеджер скоро ответит здесь, в чате.':'';
+  const title=$('chat-title');if(title)title.textContent=mode==='on'?'Чат StroyHous':'Менеджер StroyHous';
+  const em=$('chat-empty');if(em)em.textContent=mode==='on'?'Напишите, что ищете — ИИ-помощник подберёт товар, посчитает сумму и оформит заказ 👋':'Напишите первое сообщение менеджеру 👋';
+  const t=$('ai-typing');
+  if(t){const show=!!(aiSt&&aiSt.typing);if(show===t.classList.contains('hidden')){t.classList.toggle('hidden',!show);if(show)window.scrollTo(0,document.body.scrollHeight);}}
+}
+// ссылки на товары этого магазина в сообщениях — открывают карточку
+function linkify(t){return esc(t).replace(/https?:\/\/(?:www\.)?stroyhous\.ru\/?#p(\d+)/g,(m,id)=>`<a href="#p${id}" class="plink">открыть товар</a>`);}
 async function loadChat(){
   try{
     const msgs=await api('/messages/'+user.phone);
     const box=$('msgs');if(!box)return;
     if(msgs.length===chatCount)return;
     chatCount=msgs.length;
-    if(!msgs.length){box.innerHTML='<div class="empty" style="padding:40px 0;">Напишите первое сообщение менеджеру 👋</div>';return;}
+    const typingHTML=`<div class="msg ai${aiSt&&aiSt.typing?'':' hidden'}" id="ai-typing"><div><span class="who">🤖 ИИ-помощник</span><span class="dots" aria-label="печатает"><i></i><i></i><i></i></span></div></div>`;
+    if(!msgs.length){box.innerHTML='<div class="empty" style="padding:40px 0;" id="chat-empty"></div>'+typingHTML;renderAiBar();return;}
+    const hasAi=msgs.some(m=>m.sender==='ai');
     box.innerHTML=msgs.map(m=>{
-      const me=m.sender==='client', img=m.image?imgUrl(m.image):'';
+      const me=m.sender==='client', ai=m.sender==='ai', img=m.image?imgUrl(m.image):'';
+      const who=ai?'🤖 ИИ-помощник':(!me&&hasAi?'Менеджер':'');
       const t=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-      return `<div class="msg${me?' me':''}"><div>${m.text?esc(m.text):''}${img?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="Фото" loading="lazy"></a>`:''}<time>${esc(t)}</time></div></div>`;
-    }).join('');
+      return `<div class="msg${me?' me':''}${ai?' ai':''}"><div>${who?`<span class="who">${who}</span>`:''}${m.text?linkify(m.text):''}${img?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="Фото" loading="lazy"></a>`:''}<time>${esc(t)}</time></div></div>`;
+    }).join('')+typingHTML;
     window.scrollTo(0,document.body.scrollHeight);
   }catch(e){}
 }
 async function sendChat(){
   const inp=$('chat-text'), text=inp.value.trim();if(!text)return;
   inp.value='';
-  try{await api('/messages',{method:'POST',body:{phone:user.phone,sender:'client',text,name:user.name||''}});loadChat();}
+  try{
+    await api('/messages',{method:'POST',body:{phone:user.phone,sender:'client',text,name:user.name||''}});
+    if(aiSt&&aiSt.mode==='on'){aiSt.typing=true;}   // ИИ сейчас начнёт отвечать
+    await loadChat();renderAiBar();setTimeout(loadAiState,700);
+  }
   catch(e){inp.value=text;if(e.status!==401)toast(e.message||'Не отправилось');}
 }
 async function sendChatPhoto(input){
