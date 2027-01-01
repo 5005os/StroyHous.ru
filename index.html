@@ -116,11 +116,10 @@
 
   /* ---------- нижнее меню ---------- */
   .bottomnav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(31,31,35,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;display:flex;gap:2px;padding:7px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5);}
-  .nav-item{color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px;border-radius:16px;position:relative;min-width:58px;}
+  .nav-item{color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px;border-radius:16px;position:relative;min-width:58px;white-space:nowrap;}
   .nav-item.on{background:var(--accent);color:#fff;}
   .nav-item svg{width:22px;height:22px;}
-  @media(max-width:420px){.bottomnav{left:10px;right:10px;transform:none;justify-content:space-between;}.nav-item{flex:1;min-width:0;padding:7px 2px;}}
-  @media(max-width:360px){.nav-item{font-size:10px;}}
+  @media(max-width:340px){.bottomnav{left:10px;right:10px;transform:none;justify-content:space-between;}.nav-item{flex:1;min-width:0;padding:7px 2px;}}
   .badge{position:absolute;top:1px;left:calc(50% + 3px);background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;transition:transform .15s;}
 
   /* ---------- окно товара ---------- */
@@ -229,6 +228,15 @@
   .done{text-align:center;padding:40px 16px;}
   .done .big-ico{font-size:56px;margin-bottom:12px;}
   .ava{width:72px;height:72px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:34px;flex-shrink:0;}
+  .prow{display:flex;align-items:center;gap:12px;width:100%;max-width:460px;background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin:0 0 18px;color:var(--text);font-size:16px;font-weight:700;text-align:left;}
+  @media(hover:hover){.prow:hover{background:var(--surface2);}}
+  .prow-ic{width:38px;height:38px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--red);flex-shrink:0;}
+  .prow-ic svg{width:20px;height:20px;}
+  .prow-t{flex:1;min-width:0;}
+  .prow-n{color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;}
+  .prow-arr{color:var(--muted);font-size:24px;line-height:1;margin-left:2px;}
+  .sub-head{display:flex;align-items:center;gap:12px;margin:10px 0 14px;}
+  .sub-head .section-title{margin:0;}
   .order{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
   .steps{display:flex;align-items:flex-start;}
   .steps .s{flex:1;text-align:center;font-size:10px;color:var(--muted);}
@@ -271,7 +279,7 @@
   .tg-box .btn{background:#229ED9;margin:8px 0 10px;}
 
   /* ---------- уведомления ---------- */
-  #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#f5f5f4;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:300;opacity:0;pointer-events:none;transition:.22s;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:14px;align-items:center;}
+  #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#f5f5f4;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:300;opacity:0;pointer-events:none;transition:.22s;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:14px;align-items:center;}
   #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto;}
   #toast button{color:var(--accent-dark);font-weight:800;}
 </style>
@@ -317,7 +325,7 @@
       <div>Телефон: <a href="tel:+79250087788">+7 925 008-77-88</a> · вопросы — в <a href="#chat" data-act="nav" data-to="#chat">чате</a></div>
     </div>
   </section>
-  <section id="view-fav" class="hidden"><h2 class="section-title">Избранное</h2><div id="fav-list"></div></section>
+  <section id="view-fav" class="hidden"><div class="sub-head"><button class="icon-btn" data-act="fav-back" aria-label="Назад в профиль"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="section-title">Избранное</h2></div><div id="fav-list"></div></section>
   <section id="view-cart" class="hidden"><h2 class="section-title">Корзина</h2><div id="cart-list"></div></section>
   <section id="view-chat" class="hidden"></section>
   <section id="view-profile" class="hidden"><div id="profile"></div></section>
@@ -369,7 +377,6 @@
   <button class="nav-item on" data-act="nav" data-to="#" data-view="catalog"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9z"/></svg>Главная</button>
   <button class="nav-item" data-act="nav" data-to="#chat" data-view="chat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H7l-5 4V4z"/></svg>Чат</button>
   <button class="nav-item" data-act="nav" data-to="#cart" data-view="cart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.5c.7 0 1.3-.4 1.6-1l3.6-6.5L19.8 5l-3.3 6H8L4.3 2H1v2h2l3.6 7.6L5.2 15c-.3.5-.2 1.2.4 1.5.2.1.4.5 1.6.5z"/></svg>Корзина<span class="badge hidden" id="cart-badge">0</span></button>
-  <button class="nav-item" data-act="nav" data-to="#fav" data-view="fav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18L12 21z"/></svg>Избранное</button>
   <button class="nav-item" data-act="nav" data-to="#profile" data-view="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>Профиль</button>
 </nav>
 
@@ -469,6 +476,7 @@ function setProducts(arr){
   updateBadge();renderCats();applyFilters();renderRecent();
   if(!$('view-cart').classList.contains('hidden'))renderCart();
   if(!$('view-fav').classList.contains('hidden'))renderFav();
+  if($('prof-fav-n'))$('prof-fav-n').textContent=favCountText();
 }
 function resolveId(id){id=String(id);return byId[id]?id:(alias[id]||id);}
 const inCat=(p,c)=>!c||(p.cats||[]).some(x=>x===c||x.indexOf(c+'/')===0);
@@ -653,7 +661,7 @@ function addToCart(id,q){
 }
 function toggleFav(id){
   id=resolveId(id);
-  if(favorites[id]){delete favorites[id];}else{favorites[id]=true;toast('Добавлено в избранное');}
+  if(favorites[id]){delete favorites[id];}else{favorites[id]=true;toast('Добавлено в избранное',{label:'Перейти',fn:()=>go('#fav')});}
   save('sh_fav',favorites);refreshCards(id);
   const b=document.querySelector('#pd [data-act="fav-pd"]');if(b)b.classList.toggle('on',!!favorites[id]);
   if(!$('view-fav').classList.contains('hidden'))renderFav();
@@ -917,15 +925,18 @@ async function logout(){
 //  Профиль и заказы
 // =====================================================================
 const STEPS=['Новый','Оплата','Сборка','Готов к выдаче'], STEPS_DELIV=['Новый','Оплата','Сборка','Едет по адресу','Доставлен'];
+function favCountText(){const ids=Object.keys(favorites);const n=products.length?ids.filter(id=>byId[id]).length:ids.length;return n?n+' '+plural(n,'товар','товара','товаров'):'';}
+function favRow(center){return `<button class="prow" data-act="nav" data-to="#fav"${center?' style="margin:0 auto 18px;"':''}><span class="prow-ic">${HEART}</span><span class="prow-t">Избранное</span><span class="prow-n" id="prof-fav-n">${favCountText()}</span><span class="prow-arr">›</span></button>`;}
 function updateProfile(){
   const el=$('profile');
   if(!user){
-    el.innerHTML=`<div class="done"><div class="ava" style="margin:0 auto 16px;">👤</div><h2 style="font-size:22px;margin-bottom:8px;">Вход в профиль</h2><p class="muted" style="margin-bottom:22px;">Войдите, чтобы оформлять заказы<br>и следить за их статусом</p><button class="btn big" style="max-width:300px;margin:0 auto;" data-act="login">Войти или зарегистрироваться</button></div>`;
+    el.innerHTML=`<div class="done"><div class="ava" style="margin:0 auto 16px;">👤</div><h2 style="font-size:22px;margin-bottom:8px;">Вход в профиль</h2><p class="muted" style="margin-bottom:22px;">Войдите, чтобы оформлять заказы<br>и следить за их статусом</p><button class="btn big" style="max-width:300px;margin:0 auto;" data-act="login">Войти или зарегистрироваться</button></div>`+favRow(true);
     return;
   }
   el.innerHTML=`<div style="display:flex;align-items:center;gap:14px;margin:10px 0 20px;"><div class="ava">👤</div><div style="min-width:0;"><div style="font-size:20px;font-weight:800;" id="prof-name">${esc(user.name||'Без имени')}</div><div class="muted">+${esc(user.phone)}</div></div></div>
     <div id="name-edit" class="hidden box"><input id="name-inp" class="field" maxlength="80" placeholder="Ваше имя"><div style="display:flex;gap:8px;"><button class="btn" data-act="name-save">Сохранить</button><button class="btn ghost" data-act="name-cancel">Отмена</button></div></div>
     <div style="display:flex;gap:8px;margin-bottom:22px;"><button class="btn ghost" data-act="name-edit">Изменить имя</button><button class="btn ghost" data-act="logout">Выйти</button></div>
+    ${favRow()}
     <h3 class="row-title">Мои заказы</h3><div id="orders"><div class="loading" style="padding:30px;"><div class="spinner"></div></div></div>`;
   loadOrders();
 }
@@ -1025,17 +1036,18 @@ function go(hash,replace){
 function showView(v){
   $('toast').classList.remove('show');
   ['catalog','fav','cart','chat','profile'].forEach(n=>$('view-'+n).classList.toggle('hidden',n!==v));
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('on',b.dataset.view===(v==='fav'?'profile':v)));
   document.querySelector('.searchbar').classList.toggle('hidden',v!=='catalog'&&v!=='fav');
   if(v==='cart')renderCart();if(v==='fav')renderFav();if(v==='profile')updateProfile();if(v==='chat')openChat();
 }
-let lastView='catalog';
+let lastView='catalog', favFrom='';
 function route(){
   const h=location.hash, m=h.match(/^#p(\d+)$/);
   if(m){if(!$('view-'+lastView)||$('view-'+lastView).classList.contains('hidden'))showView(lastView);openProduct(m[1],'route');return;}
   if($('pd-modal').classList.contains('open'))closeProduct();
   const v={'#cart':'cart','#fav':'fav','#profile':'profile','#chat':'chat'}[h]||'catalog';
   const changed=v!==lastView;
+  if(changed&&v==='fav')favFrom=lastView;
   lastView=v;showView(v);
   if(changed)window.scrollTo({top:0});
 }
@@ -1067,6 +1079,7 @@ document.addEventListener('click',e=>{
     case 'home':selectCat('');go('#');break;
     case 'nav':if(a.dataset.to==='#'&&lastView==='catalog'&&!$('pd-modal').classList.contains('open'))window.scrollTo({top:0,behavior:'smooth'});go(a.dataset.to);break;
     case 'clear-q':$('q').value='';query='';$('q-clear').classList.add('hidden');applyFilters();renderRecent();$('q').focus();break;
+    case 'fav-back':if(favFrom==='profile'&&window._navDepth>0)history.back();else go('#profile',true);break;
     case 'close-pd':if(window._navDepth>0)history.back();else go(lastView==='catalog'?'#':'#'+lastView,true);break;
     case 'share':shareProduct();break;
     case 'fav-pd':if(pd)toggleFav(pd.id);break;
