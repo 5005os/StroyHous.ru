@@ -2,743 +2,1102 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>StroyHous — Магазин стройматериалов</title>
+<meta name="description" content="StroyHous — стройматериалы в Москве: металлопрокат, сухие смеси, изоляция, пиломатериалы, инструмент. Самовывоз с Симферопольского шоссе 17А и доставка.">
+<meta name="theme-color" content="#0a0a0b">
+<meta property="og:title" content="StroyHous — Магазин стройматериалов">
+<meta property="og:description" content="Металлопрокат, сухие смеси, изоляция, пиломатериалы, инструмент. Самовывоз и доставка по Москве.">
+<meta property="og:image" content="https://stroyhous.ru/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-
+<link rel="preconnect" href="https://api.stroyhous.ru" crossorigin>
 <script>
-  // адрес твоего сервера
-  const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname); const API=LOCAL?"http://localhost:3000/api":"https://api.stroyhous.ru/api";
-  // помощник для запросов к серверу
-  async function apiGet(path){const r=await fetch(API+path);if(!r.ok)throw new Error('GET '+path);return r.json();}
-  async function apiSend(path,method,body){const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok){let e={};try{e=await r.json();}catch(_){}throw new Error(e.error||method+' '+path);}return r.json();}
+  // адрес сервера: на компьютере (localhost) — локальный, иначе боевой
+  const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const SERVER_ORIGIN=LOCAL?'http://localhost:3000':'https://api.stroyhous.ru';
+  const API=SERVER_ORIGIN+'/api';
 </script>
-<script src="https://api-maps.yandex.ru/2.1/?apikey=c173e7c0-c0a8-4813-b5cb-989723160036&lang=ru_RU" type="text/javascript"></script>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="catalog-core.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
-  :root{--bg:#0a0a0b;--surface:#161618;--surface2:#1f1f23;--border:#2a2a30;--accent:#f97316;--accent-dark:#ea580c;--text:#f5f5f4;--muted:#8a8a93;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;}
+  :root{--bg:#0a0a0b;--surface:#161618;--surface2:#1f1f23;--surface3:#2a2a30;--border:#2a2a30;--accent:#f97316;--accent-dark:#ea580c;--text:#f5f5f4;--muted:#8a8a93;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--radius:18px;}
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);padding-bottom:90px;min-height:100vh;}
-  .container{max-width:1100px;margin:0 auto;padding:0 16px;}
-  .topbar{display:flex;justify-content:space-between;align-items:center;padding:24px 0 16px;}
-  .logo{font-size:34px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:12px;}
-  .logo-mark{flex-shrink:0;display:block;}
-  .logo span{color:var(--accent);}
-  .login-btn{padding:11px 18px;border-radius:14px;background:var(--surface2);border:none;cursor:pointer;color:var(--text);font-family:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;}
-  .login-btn.logged{color:var(--accent);}
-  .cats{display:flex;gap:10px;overflow-x:auto;padding:8px 0 16px;scrollbar-width:none;}
-  .cats::-webkit-scrollbar{display:none;}
-  .cat{flex-shrink:0;padding:13px 22px;border-radius:16px;background:var(--surface2);border:none;cursor:pointer;color:var(--text);font-size:15px;font-weight:600;font-family:inherit;white-space:nowrap;transition:.15s;}
-  .cat.active{background:var(--accent);color:#fff;}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
-  @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);}}
-  @media(min-width:980px){.grid{grid-template-columns:repeat(4,1fr);}}
-  .card{background:var(--surface);border-radius:20px;padding:12px;display:flex;flex-direction:column;cursor:pointer;transition:.15s;border:1px solid transparent;}
-  .card:active{transform:scale(.98);}
-  .card-img{background:var(--surface2);border-radius:14px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;margin-bottom:10px;overflow:hidden;}
-  .card-img img{width:100%;height:100%;object-fit:cover;}
-  .badge{position:absolute;top:10px;left:10px;padding:5px 11px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;}
-  .badge.discount{background:var(--red);}.badge.new{background:var(--blue);}.badge.hit{background:var(--accent);}
-  .fav{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.45);border:none;cursor:pointer;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;}
-  .fav.active{color:var(--red);}
-  .brand{font-size:13px;color:var(--muted);margin-bottom:2px;}
-  .name{font-size:15px;font-weight:600;line-height:1.3;margin-bottom:4px;flex:1;}
-  .weight{font-size:12px;color:var(--muted);margin-bottom:8px;}
-  .price-row{display:flex;justify-content:space-between;align-items:flex-end;}
-  .price{font-size:19px;font-weight:800;color:var(--accent);}
-  .old-price{font-size:13px;color:var(--muted);text-decoration:line-through;}
-  .add-btn{width:42px;height:42px;border-radius:13px;background:var(--accent);border:none;cursor:pointer;color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-  .add-btn:active{background:var(--accent-dark);}
-  .bottomnav{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--surface2);border-radius:24px;display:flex;gap:4px;padding:8px;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5);}
-  .nav-item{background:none;border:none;cursor:pointer;color:var(--muted);font-family:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 14px;border-radius:16px;transition:.15s;position:relative;}
-  .nav-item.active{background:var(--accent);color:#fff;}
-  .nav-item svg{width:22px;height:22px;}
-  .nav-badge{position:absolute;top:2px;right:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;}
-  .loading,.empty{text-align:center;padding:80px 20px;color:var(--muted);font-size:16px;}
-  .spinner{width:40px;height:40px;border:4px solid var(--surface2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-  .section-title{font-size:22px;font-weight:800;margin:8px 0 16px;}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:flex-end;justify-content:center;}
-  .modal.open{display:flex;}
-  .sheet{background:var(--bg);width:100%;max-width:600px;border-radius:24px 24px 0 0;max-height:92vh;overflow-y:auto;animation:slideup .25s ease;}
-  @keyframes slideup{from{transform:translateY(100%);}to{transform:translateY(0);}}
-  .sheet-img{background:var(--surface);aspect-ratio:1/1;max-height:60vh;display:flex;align-items:center;justify-content:center;font-size:120px;position:relative;overflow:hidden;}
-  .sheet-img img{width:100%;height:100%;object-fit:cover;}
-  .gallery{position:relative;aspect-ratio:1/1;max-height:65vh;background:var(--surface);overflow:hidden;}
-  .gallery-track{display:flex;height:100%;transition:transform .3s ease;}
-  .gallery-slide{min-width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:120px;}
-  .gallery-slide img{width:100%;height:100%;object-fit:cover;}
-  .gallery-dots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3;}
-  .gallery-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.5);cursor:pointer;transition:.2s;}
-  .gallery-dots span.on{background:#fff;width:22px;border-radius:4px;}
-  .gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:none;color:#fff;font-size:20px;cursor:pointer;z-index:3;display:flex;align-items:center;justify-content:center;}
-  .gallery-arrow.left{left:12px;}.gallery-arrow.right{right:12px;}
-  .sheet-back{position:absolute;top:16px;left:16px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.5);border:none;cursor:pointer;color:#fff;font-size:20px;z-index:2;}
-  .sheet-body{padding:24px;}
-  .sheet-brand{color:var(--muted);font-size:15px;}
-  .sheet-name{font-size:26px;font-weight:800;margin:4px 0 16px;line-height:1.2;}
-  .sheet-price{font-size:32px;font-weight:800;color:var(--accent);}
-  .sheet-stock{display:flex;align-items:center;gap:8px;margin:16px 0;color:var(--text);font-weight:600;}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--green);}
-  .divider{height:1px;background:var(--border);margin:18px 0;}
-  .sheet-h{font-size:19px;font-weight:700;margin-bottom:8px;}
-  .sheet-desc{color:var(--muted);line-height:1.6;white-space:pre-line;}
-  .delivery-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;}
-  .delivery-row .left{display:flex;align-items:center;gap:12px;font-weight:600;}
-  .delivery-row .ico{font-size:22px;}
-  .free{color:var(--green);font-weight:700;}
-  .cart-item{display:flex;gap:14px;background:var(--surface);border-radius:18px;padding:12px;margin-bottom:12px;align-items:center;}
-  .cart-emoji{width:64px;height:64px;background:var(--surface2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;overflow:hidden;}
-  .cart-emoji img{width:100%;height:100%;object-fit:cover;}
-  .cart-info{flex:1;}
-  .cart-info .n{font-weight:600;font-size:15px;}
-  .cart-info .p{color:var(--accent);font-weight:800;margin-top:4px;}
-  .cart-info .w{color:var(--muted);font-size:12px;}
-  .qty{display:flex;align-items:center;gap:10px;}
-  .qty button{width:32px;height:32px;border-radius:9px;border:none;background:var(--surface2);color:var(--text);font-size:18px;cursor:pointer;}
-  .qty span{min-width:22px;text-align:center;font-weight:700;}
-  .cart-total{background:var(--surface);border-radius:18px;padding:20px;margin:18px 0;}
-  .ct-row{display:flex;justify-content:space-between;margin-bottom:10px;color:var(--muted);}
-  .ct-row.big{color:var(--text);font-size:20px;font-weight:800;margin-bottom:0;padding-top:10px;border-top:1px solid var(--border);}
-  .checkout-btn{width:100%;padding:18px;border-radius:16px;background:var(--accent);border:none;color:#fff;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:6px;}
-  .checkout-btn:active{background:var(--accent-dark);}
-  .ship-options{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
-  .ship-opt{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--surface);border:2px solid var(--border);border-radius:14px;cursor:pointer;font-weight:600;}
-  .ship-opt.sel{border-color:var(--accent);}
-  .ship-opt .l{display:flex;align-items:center;gap:10px;}
-  .field{width:100%;padding:15px;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:16px;font-family:inherit;margin-bottom:12px;}
-  #map{width:100%;height:450px;border-radius:16px;margin:12px 0;background:var(--surface2);overflow:hidden;}
-  .map-fallback{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);text-align:center;padding:20px;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Manrope',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(96px + env(safe-area-inset-bottom));min-height:100vh;font-size:15px;line-height:1.4;}
+  body.lock{overflow:hidden;}
+  button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;border:none;background:none;}
+  a{color:inherit;}
+  img{display:block;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .container{max-width:1240px;margin:0 auto;padding:0 16px;}
   .hidden{display:none!important;}
-  .info-card{background:var(--surface);border-radius:18px;padding:20px;}
-  .otp-inputs{display:flex;gap:10px;justify-content:center;margin:20px 0;}
-  .otp-inputs input{width:48px;height:58px;text-align:center;font-size:24px;font-weight:700;border-radius:12px;background:var(--surface);border:2px solid var(--border);color:var(--text);}
-  .otp-inputs input:focus{border-color:var(--accent);outline:none;}
-  .profile-hero{text-align:center;padding:50px 24px;}
-  .profile-hero .ava{width:90px;height:90px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 18px;}
+  .muted{color:var(--muted);}
+
+  /* ---------- шапка ---------- */
+  .top{display:flex;align-items:center;gap:12px;padding:18px 0 12px;}
+  .icon-btn{width:44px;height:44px;border-radius:13px;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .icon-btn svg{width:22px;height:22px;}
+  .logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;letter-spacing:-.8px;text-decoration:none;}
+  .logo b{color:var(--accent);font-weight:800;}
+  .logo svg{width:38px;height:38px;flex-shrink:0;}
+  .top-phone{margin-left:auto;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;}
+  .top-phone:hover{color:var(--text);}
+  @media(max-width:560px){.top-phone{display:none;}}
+  .searchbar{position:sticky;top:0;z-index:40;background:var(--bg);padding:6px 0 10px;}
+  .search{position:relative;}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted);pointer-events:none;}
+  .search input{width:100%;height:48px;border-radius:14px;background:var(--surface);border:1px solid var(--border);padding:0 44px 0 42px;font-size:16px;outline:none;}
+  .search input:focus{border-color:var(--accent);}
+  .search input::-webkit-search-cancel-button{display:none;}
+  .search .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:10px;color:var(--muted);font-size:16px;}
+
+  /* ---------- категории ---------- */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;padding:10px 16px;border-radius:13px;background:var(--surface2);font-weight:600;font-size:14px;white-space:nowrap;transition:background .15s;}
+  .chip.on{background:var(--accent);color:#fff;}
+  .chips.sub .chip{padding:8px 13px;font-size:13px;background:transparent;border:1px solid var(--border);}
+  .chips.sub .chip.on{background:var(--surface2);border-color:var(--accent);color:var(--accent);}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 14px;}
+  .toolbar .count{color:var(--muted);font-size:14px;}
+  .sort{appearance:none;-webkit-appearance:none;background:var(--surface2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a93' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;border:none;border-radius:12px;padding:9px 32px 9px 13px;font-weight:600;font-size:14px;color:var(--text);cursor:pointer;}
+  .section-title{font-size:22px;font-weight:800;margin:10px 0 14px;}
+  .row-title{font-size:18px;font-weight:800;margin:14px 0 10px;}
+
+  /* ---------- карточки ---------- */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}}
+  @media(min-width:980px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  @media(min-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));}}
+  .card{background:var(--surface);border-radius:var(--radius);padding:8px 8px 10px;display:flex;flex-direction:column;cursor:pointer;min-width:0;transition:transform .12s;}
+  .card:active{transform:scale(.985);}
+  .pic{position:relative;background:#fff;border-radius:13px;aspect-ratio:1/1;overflow:hidden;margin-bottom:10px;}
+  .pic img{width:100%;height:100%;object-fit:contain;padding:7%;}
+  .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:48px;}
+  .gal .noimg{font-size:96px;}.thumbs .noimg{font-size:22px;}
+  .fav{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;background:rgba(10,10,11,.55);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .fav svg{width:18px;height:18px;}
+  .fav.on{color:var(--red);}
+  .price{font-size:18px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;}
+  .price .u{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0;}
+  .card .price{padding:0 4px;}
+  .card-name{font-size:14px;line-height:1.3;padding:0 4px;margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;}
+  .card-var{font-size:12px;color:var(--muted);padding:0 4px;}
+  .card-buy{margin-top:auto;padding-top:10px;}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;transition:background .15s;}
+  .btn:active{background:var(--accent-dark);}
+  .btn.ghost{background:var(--surface2);color:var(--text);}
+  .btn.big{height:54px;border-radius:15px;font-size:17px;}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .step{display:flex;align-items:center;justify-content:space-between;height:40px;border-radius:12px;background:var(--surface2);}
+  .step button{width:40px;height:40px;border-radius:12px;font-size:20px;font-weight:700;color:var(--accent);}
+  .step span{font-weight:700;font-size:14px;white-space:nowrap;}
+  .more-wrap{display:flex;justify-content:center;margin:20px 0;}
+  .loading,.empty{text-align:center;padding:70px 20px;color:var(--muted);}
+  .spinner{width:36px;height:36px;border:4px solid var(--surface2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 14px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .skel{background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--radius);aspect-ratio:3/4.4;}
+  @keyframes sk{to{background-position:-200% 0;}}
+
+  /* горизонтальные ленты (Вы смотрели, Похожие) */
+  .strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;scroll-snap-type:x proximity;}
+  .strip::-webkit-scrollbar{display:none;}
+  .mini{flex:0 0 140px;scroll-snap-align:start;background:var(--surface);border-radius:15px;padding:7px 7px 10px;cursor:pointer;min-width:0;}
+  .mini .pic{margin-bottom:7px;border-radius:10px;}
+  .mini .price{font-size:15px;padding:0 3px;}
+  .mini .card-name{font-size:12.5px;padding:0 3px;min-height:0;}
+
+  .foot{margin:36px 0 10px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.7;}
+  .foot a{color:var(--text);text-decoration:none;font-weight:600;}
+
+  /* ---------- нижнее меню ---------- */
+  .bottomnav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(31,31,35,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;display:flex;gap:2px;padding:7px;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  .nav-item{color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px;border-radius:16px;position:relative;min-width:58px;}
+  .nav-item.on{background:var(--accent);color:#fff;}
+  .nav-item svg{width:22px;height:22px;}
+  @media(max-width:420px){.bottomnav{left:10px;right:10px;transform:none;justify-content:space-between;}.nav-item{flex:1;min-width:0;padding:7px 2px;}}
+  @media(max-width:360px){.nav-item{font-size:10px;}}
+  .badge{position:absolute;top:1px;left:calc(50% + 3px);background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;transition:transform .15s;}
+
+  /* ---------- окно товара ---------- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:none;align-items:flex-end;justify-content:center;}
+  .modal.open{display:flex;}
+  .sheet{background:var(--bg);width:100%;max-width:600px;border-radius:24px 24px 0 0;max-height:94vh;overflow-y:auto;overscroll-behavior:contain;animation:up .22s ease;position:relative;}
+  @keyframes up{from{transform:translateY(40px);opacity:.4;}to{transform:none;opacity:1;}}
+  #pd-modal .sheet{max-width:1000px;height:100%;max-height:100%;border-radius:0;}
+  @media(min-width:900px){#pd-modal{align-items:center;padding:24px;}#pd-modal .sheet{height:auto;max-height:92vh;border-radius:24px;}}
+  .pd-top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(var(--bg) 70%,transparent);}
+  .pd-top .grp{display:flex;gap:8px;}
+  .pd-top .icon-btn{background:var(--surface2);}
+  .pd-top .icon-btn.on{color:var(--red);}
+  .pd{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px;padding:0 16px;}
+  @media(min-width:900px){.pd{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0 24px;}.pd-left{align-self:start;}}
+  #pd.busy .pd{opacity:.55;pointer-events:none;transition:opacity .15s;}
+  .gal{position:relative;background:#fff;border-radius:18px;overflow:hidden;}
+  .gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;}
+  .gal-track::-webkit-scrollbar{display:none;}
+  .gal-track>div{flex:0 0 100%;aspect-ratio:1/1;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;}
+  .gal-track img{width:100%;height:100%;object-fit:contain;padding:6%;}
+  .gal-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;}
+  .gal-dots span{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.22);transition:.2s;}
+  .gal-dots span.on{background:var(--accent);width:18px;border-radius:4px;}
+  .gal-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(10,10,11,.55);color:#fff;font-size:20px;display:none;align-items:center;justify-content:center;}
+  .gal-arrow.l{left:10px;}.gal-arrow.r{right:10px;}
+  @media(hover:hover){.gal:hover .gal-arrow{display:flex;}}
+  .thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
+  .thumbs button{flex:0 0 58px;height:58px;border-radius:10px;background:#fff;overflow:hidden;border:2px solid transparent;}
+  .thumbs button.on{border-color:var(--accent);}
+  .thumbs img{width:100%;height:100%;object-fit:contain;padding:4px;}
+  .pd-right{padding-top:16px;}
+  @media(min-width:900px){.pd-right{padding-top:0;}}
+  .pd-price{font-size:30px;font-weight:800;letter-spacing:-.6px;}
+  .pd-price .u{font-size:17px;color:var(--muted);font-weight:600;letter-spacing:0;}
+  .pd-name{font-size:21px;font-weight:700;line-height:1.3;margin:6px 0 8px;}
+  .crumbs{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);margin-bottom:12px;}
+  .crumbs button{color:var(--muted);font-size:13px;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;}
+  .stock{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;}
+  .stock i{width:9px;height:9px;border-radius:50%;background:var(--green);}
+  .stock.order i{background:var(--accent);}
+  .note{background:rgba(249,115,22,.1);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px;}
+  .dim{margin-top:18px;}
+  .dim-t{font-size:14px;color:var(--muted);margin-bottom:8px;}
+  .dim-t b{color:var(--text);font-weight:700;}
+  .vals{display:flex;flex-wrap:wrap;gap:8px;}
+  .val{padding:8px 13px;border-radius:11px;border:1.5px solid var(--border);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;}
+  .val.on{border-color:var(--accent);color:var(--accent);}
+  .val.na{opacity:.45;border-style:dashed;}
+  .sw{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.25);flex-shrink:0;}
+  .sw.clear{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 50%/8px 8px!important;}
+  .buy-inline{margin-top:20px;display:flex;gap:10px;}
+  .buy-inline .step{flex:0 0 136px;height:54px;border-radius:15px;}
+  .buy-inline .step button{height:54px;width:44px;}
+  .buybar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;}
+  .buybar .step{flex:0 0 128px;height:50px;border-radius:14px;}
+  .buybar .step button{height:50px;}
+  .buybar .btn{height:50px;border-radius:14px;font-size:16px;}
+  @media(min-width:900px){.buybar{display:none;}}
+  @media(max-width:899px){.buy-inline{display:none;}}
+  .pd-sec{padding:18px 0;border-top:1px solid var(--border);}
+  .pd-sec:first-child{border-top:none;}
+  .pd-specs{margin-top:20px;}
+  .pd-sec h3{font-size:18px;font-weight:800;margin-bottom:10px;}
+  .specs{width:100%;border-collapse:collapse;font-size:14px;}
+  .specs td{padding:8px 0;vertical-align:top;border-bottom:1px dashed var(--border);}
+  .specs td:first-child{color:var(--muted);padding-right:14px;width:46%;}
+  .link{color:var(--accent);font-weight:600;font-size:14px;margin-top:10px;display:inline-block;}
+  .desc{color:#d6d6d3;font-size:15px;line-height:1.6;position:relative;}
+  .desc.cut{max-height:230px;overflow:hidden;}
+  .desc.cut::after{content:'';position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--bg));}
+  .desc p{margin-bottom:8px;}
+  .desc h4{font-size:15px;font-weight:700;color:var(--text);margin:14px 0 6px;}
+  .desc ul{margin:0 0 10px 18px;}
+  .desc li{margin-bottom:4px;}
+  .info-rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:14px;}
+  .info-rows span:last-child{font-weight:600;text-align:right;}
+  .ok{color:var(--green);}
+
+  /* ---------- корзина, профиль ---------- */
+  .cart-item{display:flex;gap:12px;background:var(--surface);border-radius:var(--radius);padding:10px;margin-bottom:10px;}
+  .cart-item .pic{flex:0 0 82px;height:82px;margin:0;border-radius:11px;cursor:pointer;}
+  .cart-item .pic img{padding:6%;}
+  .ci-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+  .ci-name{font-size:14px;line-height:1.3;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .ci-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .ci-row .step{flex:0 0 122px;height:36px;}
+  .ci-row .step button{width:36px;height:36px;}
+  .ci-sum{font-weight:800;white-space:nowrap;}
+  .ci-del{color:var(--muted);font-size:13px;}
+  .box{background:var(--surface);border-radius:var(--radius);padding:16px;margin:14px 0;}
+  .opt{display:flex;align-items:center;gap:12px;padding:13px 14px;border:2px solid var(--border);border-radius:14px;margin-top:10px;cursor:pointer;}
+  .opt.on{border-color:var(--accent);}
+  .opt .t{font-weight:700;}
+  .opt .s{font-size:13px;color:var(--muted);}
+  .opt .r{margin-left:auto;font-weight:700;white-space:nowrap;}
+  .field{width:100%;padding:14px;border-radius:13px;background:var(--surface2);border:1px solid var(--border);font-size:16px;margin-bottom:10px;outline:none;}
+  .field:focus{border-color:var(--accent);}
+  .pass-wrap{position:relative;}
+  .pass-wrap .field{padding-right:52px;}
+  .pass-wrap button{position:absolute;right:6px;top:6px;height:38px;padding:0 10px;color:var(--muted);font-size:13px;font-weight:600;}
+  .sum-row{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:8px;}
+  .sum-row.big{color:var(--text);font-size:20px;font-weight:800;padding-top:10px;border-top:1px solid var(--border);margin:10px 0 0;}
+  #map{width:100%;height:340px;border-radius:14px;margin:10px 0;background:var(--surface2);overflow:hidden;position:relative;}
+  .map-msg{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);text-align:center;padding:20px;}
+  .done{text-align:center;padding:40px 16px;}
+  .done .big-ico{font-size:56px;margin-bottom:12px;}
+  .ava{width:72px;height:72px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:34px;flex-shrink:0;}
+  .order{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+  .steps{display:flex;align-items:flex-start;}
+  .steps .s{flex:1;text-align:center;font-size:10px;color:var(--muted);}
+  .steps .s i{width:24px;height:24px;border-radius:50%;margin:0 auto 4px;background:var(--surface2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-style:normal;}
+  .steps .s.on{color:var(--accent);}
+  .steps .s.on i{background:var(--accent);}
+  .steps .ln{flex:.3;height:2px;background:var(--border);margin-top:11px;}
+
+  /* ---------- чат ---------- */
+  .chat-head{position:sticky;top:0;background:var(--bg);padding:14px 0;border-bottom:1px solid var(--border);z-index:5;}
+  .msgs{padding:14px 0 150px;min-height:300px;}
+  .msg{display:flex;margin-bottom:10px;}
+  .msg.me{justify-content:flex-end;}
+  .msg>div{max-width:78%;background:var(--surface2);padding:9px 13px;border-radius:16px;border-bottom-left-radius:4px;white-space:pre-wrap;word-wrap:break-word;}
+  .msg.me>div{background:var(--accent);color:#fff;border-radius:16px;border-bottom-right-radius:4px;}
+  .msg img{max-width:220px;border-radius:10px;margin-top:6px;cursor:pointer;}
+  .msg time{display:block;font-size:11px;opacity:.7;margin-top:3px;text-align:right;}
+  .chat-input{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px;}
+  .chat-input>div{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:center;}
+  .chat-input .field{margin:0;flex:1;}
+  .chat-input label,.chat-input .send{flex-shrink:0;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .chat-input label{background:var(--surface2);font-size:20px;}
+  .chat-input .send{background:var(--accent);color:#fff;font-size:18px;}
+
+  /* ---------- меню категорий ---------- */
+  #drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;}
+  #drawer{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:86vw;background:var(--bg);z-index:201;transform:translateX(-102%);transition:transform .24s;overflow-y:auto;box-shadow:2px 0 20px rgba(0,0,0,.35);}
+  #drawer.open{transform:none;}
+  .dr-head{display:flex;justify-content:space-between;align-items:center;padding:18px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);}
+  .dr-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 18px;font-weight:600;font-size:15px;text-align:left;}
+  .dr-item .n{color:var(--muted);font-size:12px;font-weight:600;}
+  .dr-sub{background:var(--surface);}
+  .dr-sub .dr-item{padding:11px 18px 11px 32px;font-weight:500;font-size:14px;border-top:1px solid var(--border);}
+
+  /* ---------- вход ---------- */
+  .tabs{display:flex;gap:6px;background:var(--surface2);padding:5px;border-radius:14px;margin-bottom:18px;}
+  .tabs button{flex:1;height:42px;border-radius:11px;font-weight:700;}
+  .tabs button.on{background:var(--accent);color:#fff;}
+  .tg-box{background:var(--surface2);border-radius:14px;padding:14px;margin-bottom:12px;}
+  .tg-box .btn{background:#229ED9;margin:8px 0 10px;}
+
+  /* ---------- уведомления ---------- */
+  #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#f5f5f4;color:#111;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;z-index:300;opacity:0;pointer-events:none;transition:.22s;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:14px;align-items:center;}
+  #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto;}
+  #toast button{color:var(--accent-dark);font-weight:800;}
 </style>
 </head>
 <body>
+
 <div class="container">
-  <div id="view-catalog">
-    <div class="topbar">
-      <button onclick="openCatMenu()" style="background:var(--surface2);border:none;width:46px;height:46px;border-radius:12px;color:var(--text);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">☰</button>
-      <div class="logo"><svg class="logo-mark" viewBox="0 0 48 48" width="42" height="42" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#f97316"/><path d="M29.5 12a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v7.6l-4.5-3.6z" fill="#fff"/><path d="M14 22.5v13.5h20V22.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M8.5 24 24 11.5 39.5 24" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="20.5" y="27" width="7" height="9" rx="1.2" fill="#fff"/><path d="M14 36h20" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg><div>Stroy<span>Hous</span></div></div>
-      <div style="width:46px;flex-shrink:0;"></div>
-    </div>
-    <input id="search-input" class="field" placeholder="🔍 Поиск товаров…" oninput="doSearch()" style="margin-bottom:14px;">
-    <div id="search-results"></div>
-    <div class="cats hidden" id="cats"></div>
-    <div id="products"><div class="loading"><div class="spinner"></div>Загрузка товаров…</div></div>
-  </div>
-  <div id="view-cats" class="hidden"><h2 class="section-title" style="margin-top:24px;">Категории</h2><div id="cats-grid"></div></div>
-  <div id="view-fav" class="hidden"><h2 class="section-title" style="margin-top:24px;">Избранное</h2><div id="fav-list"></div></div>
-  <div id="view-cart" class="hidden"><h2 class="section-title" style="margin-top:24px;">Корзина</h2><div id="cart-list"></div></div>
-  <div id="view-chat" class="hidden"></div>
+  <header class="top">
+    <button class="icon-btn" data-act="menu" aria-label="Каталог"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <a class="logo" href="#" data-act="home" aria-label="StroyHous — на главную"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#f97316"/><path d="M29.5 12a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v7.6l-4.5-3.6z" fill="#fff"/><path d="M14 22.5v13.5h20V22.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M8.5 24 24 11.5 39.5 24" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="20.5" y="27" width="7" height="9" rx="1.2" fill="#fff"/><path d="M14 36h20" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg><span>Stroy<b>Hous</b></span></a>
+    <a class="top-phone" href="tel:+79250087788">+7 925 008-77-88</a>
+  </header>
+</div>
 
-  <!-- Боковое меню категорий (дерево) -->
-  <div id="cat-menu-overlay" onclick="closeCatMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;"></div>
-  <div id="cat-menu" style="position:fixed;top:0;left:0;bottom:0;width:300px;max-width:85vw;background:var(--bg);z-index:201;transform:translateX(-100%);transition:transform .25s;overflow-y:auto;box-shadow:2px 0 20px rgba(0,0,0,.3);">
-    <div style="padding:20px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);z-index:2;">
-      <span style="font-size:20px;font-weight:800;">Категории</span>
-      <button onclick="closeCatMenu()" style="background:var(--surface2);border:none;width:36px;height:36px;border-radius:50%;color:var(--text);font-size:18px;cursor:pointer;">✕</button>
-    </div>
-    <div id="cat-tree" style="padding:8px 0;"></div>
+<div class="searchbar"><div class="container">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Поиск: арматура 12, OSB, клей для плитки…" autocomplete="off" enterkeyhint="search" aria-label="Поиск товаров">
+    <button class="clear hidden" id="q-clear" data-act="clear-q" aria-label="Очистить поиск">✕</button>
   </div>
-  <div id="view-profile" class="hidden">
-    <div id="profile-content"></div>
+</div></div>
+
+<main class="container">
+  <section id="view-catalog">
+    <div id="recent-wrap" class="hidden"><div class="row-title">Вы смотрели</div><div class="strip" id="recent"></div></div>
+    <div class="chips" id="cats"></div>
+    <div class="chips sub hidden" id="subcats"></div>
+    <div class="toolbar">
+      <span class="count" id="count"></span>
+      <select class="sort" id="sort" aria-label="Сортировка">
+        <option value="default">По умолчанию</option>
+        <option value="cheap">Сначала дешевле</option>
+        <option value="expensive">Сначала дороже</option>
+        <option value="name">По названию</option>
+      </select>
+    </div>
+    <div class="grid" id="products"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    <div class="more-wrap"><button class="btn ghost hidden" id="more" data-act="more" style="width:auto;padding:0 28px;">Показать ещё</button></div>
+    <div id="sentinel"></div>
+    <div class="foot">
+      <div><b style="color:var(--text)">StroyHous</b> — магазин стройматериалов</div>
+      <div>Самовывоз: Москва, Симферопольское шоссе, 17А</div>
+      <div>Телефон: <a href="tel:+79250087788">+7 925 008-77-88</a> · вопросы — в <a href="#chat" data-act="nav" data-to="#chat">чате</a></div>
+    </div>
+  </section>
+  <section id="view-fav" class="hidden"><h2 class="section-title">Избранное</h2><div id="fav-list"></div></section>
+  <section id="view-cart" class="hidden"><h2 class="section-title">Корзина</h2><div id="cart-list"></div></section>
+  <section id="view-chat" class="hidden"></section>
+  <section id="view-profile" class="hidden"><div id="profile"></div></section>
+</main>
+
+<!-- меню категорий -->
+<div id="drawer-bg" data-act="drawer-close"></div>
+<aside id="drawer" aria-label="Категории">
+  <div class="dr-head"><b style="font-size:19px;">Каталог</b><button class="icon-btn" data-act="drawer-close" aria-label="Закрыть">✕</button></div>
+  <div id="tree"></div>
+</aside>
+
+<!-- товар -->
+<div class="modal" id="pd-modal" role="dialog" aria-modal="true"><div class="sheet" id="pd"></div></div>
+
+<!-- вход и регистрация -->
+<div class="modal" id="login-modal" role="dialog" aria-modal="true">
+  <div class="sheet" style="max-width:440px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 style="font-size:23px;font-weight:800;" id="login-title">Вход</h2>
+      <button class="icon-btn" data-act="login-close" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="tabs"><button class="on" data-act="auth-tab" data-mode="login" id="tab-login">Вход</button><button data-act="auth-tab" data-mode="reg" id="tab-reg">Регистрация</button></div>
+    <form id="step-login" onsubmit="return false">
+      <input id="login-phone" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__" value="+7 ">
+      <div class="pass-wrap"><input id="login-pass" class="field" type="password" autocomplete="current-password" placeholder="Пароль"><button type="button" data-act="eye" data-for="login-pass">показать</button></div>
+      <button class="btn big" id="login-btn" data-act="do-login">Войти</button>
+      <button type="button" class="link" style="width:100%;text-align:center;" data-act="auth-tab" data-mode="reg">Забыли пароль? Зарегистрируйтесь заново</button>
+    </form>
+    <form id="step-reg" class="hidden" onsubmit="return false">
+      <input id="reg-name" class="field" type="text" autocomplete="name" placeholder="Ваше имя">
+      <input id="reg-phone" class="field" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 ___ ___-__-__" value="+7 ">
+      <div class="pass-wrap"><input id="reg-pass" class="field" type="password" autocomplete="new-password" placeholder="Придумайте пароль"><button type="button" data-act="eye" data-for="reg-pass">показать</button></div>
+      <p class="muted" style="font-size:13px;margin:-2px 0 12px;">Забыли пароль — зарегистрируйтесь заново на тот же номер, пароль обновится.</p>
+      <div id="reg-tg" class="tg-box hidden">
+        <div style="font-weight:700;">Подтвердите номер в Telegram</div>
+        <div class="muted" style="font-size:13px;line-height:1.5;margin-top:4px;">1. Откройте бота и нажмите <b>Старт</b><br>2. Нажмите <b>«📱 Отправить мой номер»</b><br>3. Введите код из бота сюда</div>
+        <a id="reg-tg-link" class="btn" href="#" target="_blank" rel="noopener">Открыть бота в Telegram</a>
+        <input id="reg-code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Код из Telegram" style="margin-bottom:0;">
+      </div>
+      <button class="btn big" id="reg-btn" data-act="do-reg">Зарегистрироваться</button>
+    </form>
   </div>
 </div>
 
-<div class="modal" id="detail-modal"><div class="sheet" id="sheet-content"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<div class="modal" id="login-modal">
-  <div class="sheet" style="max-width:440px;">
-    <div class="sheet-body">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-        <h2 style="font-size:24px;font-weight:800;" id="login-title">Вход</h2>
-        <button onclick="closeLogin()" style="background:var(--surface2);border:none;width:40px;height:40px;border-radius:50%;color:var(--text);font-size:18px;cursor:pointer;">✕</button>
-      </div>
-      <div id="auth-tabs" style="display:flex;gap:8px;margin-bottom:20px;background:var(--surface2);padding:5px;border-radius:14px;">
-        <button id="tab-login" class="checkout-btn" style="margin:0;padding:12px;background:var(--accent);" onclick="setAuthMode('login')">Вход</button>
-        <button id="tab-reg" class="checkout-btn" style="margin:0;padding:12px;background:transparent;" onclick="setAuthMode('reg')">Регистрация</button>
-      </div>
-
-      <!-- ВХОД по паролю -->
-      <div id="step-login">
-        <input id="login-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
-        <input id="login-pass" class="field" type="text" placeholder="Пароль">
-        <button class="checkout-btn" id="login-btn" onclick="doLogin()">Войти</button>
-        <button onclick="setAuthMode('reg')" style="width:100%;background:none;border:none;color:var(--accent);margin-top:12px;cursor:pointer;font-family:inherit;font-size:14px;">Забыли пароль? Зарегистрируйтесь заново</button>
-      </div>
-
-      <!-- РЕГИСТРАЦИЯ: имя + телефон + пароль + код из Telegram-бота. Повторная регистрация на тот же номер (с кодом) задаёт новый пароль. -->
-      <div id="step-reg-phone" class="hidden">
-        <input id="reg-name" class="field" type="text" placeholder="Ваше имя">
-        <input id="reg-phone" class="field" type="tel" placeholder="+7 ___ ___-__-__" value="+7">
-        <input id="reg-pass" class="field" type="text" placeholder="Придумайте пароль">
-        <p style="color:var(--muted);font-size:13px;margin:-6px 0 12px;">Пароль любой — цифры или буквы. Запомните его! Если забыли — зарегистрируйтесь заново на тот же номер, пароль обновится.</p>
-        <!-- подтверждение номера через Telegram-бота (показывается, если бот включён на сервере) -->
-        <div id="reg-tg" class="hidden" style="background:var(--surface2);border-radius:14px;padding:14px;margin-bottom:12px;">
-          <div style="font-weight:700;margin-bottom:6px;">Подтвердите номер в Telegram</div>
-          <div style="color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:10px;">1. Откройте бота и нажмите <b>Старт</b><br>2. Нажмите <b>«📱 Отправить мой номер»</b><br>3. Введите код из бота сюда</div>
-          <a id="reg-tg-link" href="#" target="_blank" rel="noopener" class="checkout-btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px;background:#229ED9;">Открыть бота в Telegram</a>
-          <input id="reg-code" class="field" type="text" inputmode="numeric" maxlength="6" placeholder="Код из Telegram" style="margin-bottom:0;">
-        </div>
-        <button class="checkout-btn" id="reg-send-btn" onclick="regFinish()">Зарегистрироваться</button>
-      </div>
-
-    </div>
-  </div>
-</div>
-
-<nav class="bottomnav">
-  <button class="nav-item active" data-view="catalog" onclick="switchView('catalog')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9z"/></svg>Главная</button>
-  <button class="nav-item" data-view="chat" onclick="switchView('chat')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H7l-5 4V4z"/></svg>Чат</button>
-  <button class="nav-item" data-view="cart" onclick="switchView('cart')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.5c.7 0 1.3-.4 1.6-1l3.6-6.5L19.8 5l-3.3 6H8L4.3 2H1v2h2l3.6 7.6L5.2 15c-.3.5-.2 1.2.4 1.5.2.1.4.5 1.6.5z"/></svg>Корзина<span class="nav-badge hidden" id="cart-badge">0</span></button>
-  <button class="nav-item" data-view="fav" onclick="switchView('fav')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18L12 21z"/></svg>Избранное</button>
-  <button class="nav-item" data-view="profile" onclick="switchView('profile')"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>Профиль</button>
+<nav class="bottomnav" aria-label="Меню">
+  <button class="nav-item on" data-act="nav" data-to="#" data-view="catalog"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9z"/></svg>Главная</button>
+  <button class="nav-item" data-act="nav" data-to="#chat" data-view="chat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H7l-5 4V4z"/></svg>Чат</button>
+  <button class="nav-item" data-act="nav" data-to="#cart" data-view="cart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.5c.7 0 1.3-.4 1.6-1l3.6-6.5L19.8 5l-3.3 6H8L4.3 2H1v2h2l3.6 7.6L5.2 15c-.3.5-.2 1.2.4 1.5.2.1.4.5 1.6.5z"/></svg>Корзина<span class="badge hidden" id="cart-badge">0</span></button>
+  <button class="nav-item" data-act="nav" data-to="#fav" data-view="fav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18L12 21z"/></svg>Избранное</button>
+  <button class="nav-item" data-act="nav" data-to="#profile" data-view="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>Профиль</button>
 </nav>
 
 <script>
-  let allProducts=[], currentCat='Все', sortAsc=true;
-  let cart=JSON.parse(localStorage.getItem('sh_cart')||'{}');
-  let favorites=JSON.parse(localStorage.getItem('sh_fav')||'{}');
-  function saveCart(){localStorage.setItem('sh_cart',JSON.stringify(cart));}
-  function saveFav(){localStorage.setItem('sh_fav',JSON.stringify(favorites));}
-  let user=JSON.parse(localStorage.getItem('sh_user')||'null');
-  let pendingPhone='', genCode='', deliveryKm=null, deliveryAddr='', currentShip='pickup', ymap=null;
+'use strict';
+// =====================================================================
+//  Помощники
+// =====================================================================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(_){return d;}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}};
+const norm=s=>CatalogCore.norm(s);
+function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
+function money(n){n=Number(n)||0;const frac=Math.round(n*100)%100!==0;return n.toLocaleString('ru-RU',{minimumFractionDigits:frac?2:0,maximumFractionDigits:2});}
+function unitSuffix(u){return u&&u!=='шт'?`<span class="u">/${esc(u)}</span>`:'';}
+function priceHTML(p){return p.price>0?`${money(p.price)} ₽${unitSuffix(p.unit)}`:'<span class="u" style="font-size:15px">Цена по запросу</span>';}
+function imgUrl(u){u=String(u||'');if(/^https?:\/\//.test(u))return LOCAL?u.replace('https://api.stroyhous.ru',SERVER_ORIGIN):u;if(u.indexOf('/uploads/')===0)return SERVER_ORIGIN+u;return '';}
+function picHTML(url,alt){const u=imgUrl(url);return u?`<img src="${esc(u)}" alt="${esc(alt||'')}" loading="lazy" decoding="async">`:'<div class="noimg">📦</div>';}
+function dimTitle(k){return String(k).replace(/\s*\(([^)]+)\)\s*$/,', $1');}
+const HEART='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.18L12 21z"/></svg>';
 
-  const SHOP={lat:55.5022, lon:37.5575, name:'StroyHous, Симферопольское шоссе 17А'};
-  const PRICE_PER_KM=30, PRICE_PER_KG=30;
-  let categories=['Все','Инструменты','Материалы','Сантехника','Отделка','Электрика'];
-  const DEFAULT_CATS=["Изоляция","Изоляция/Гидроизоляция","Изоляция/Пароизоляция","Изоляция/Теплоизоляция","Изоляция/Шумоизоляция","Инженерная сантехника","Инженерная сантехника/Запорная арматура","Инженерная сантехника/Коллекторы","Инженерная сантехника/Трубы","Инженерная сантехника/Фитинги","Инструменты","Инструменты/Расходные материалы","Инструменты/Ручной инструмент","Инструменты/Электроинструмент","Лакокрасочные материалы","Лакокрасочные материалы/Краски","Лакокрасочные материалы/Лаки","Лакокрасочные материалы/Пропитки","Лакокрасочные материалы/Растворители","Листовые материалы","Листовые материалы/АЦЭИД","Листовые материалы/ОСП OSB","Листовые материалы/Фанера","Листовые материалы/ЦСП","Металлопрокат","Металлопрокат/Арматура","Металлопрокат/Профильная труба","Металлопрокат/Сетка","Металлопрокат/Уголок","Металлопрокат/Швеллер","Общестрой","Общестрой/Блок, кирпич","Общестрой/Гипсокартон и комплектующие","Общестрой/Нерудный материал","Общестрой/Серпянка, стеклохолст","Отделочные материалы","Отделочные материалы/Ламинат","Отделочные материалы/Линолеум","Отделочные материалы/Обои","Отделочные материалы/Панели","Отделочные материалы/Плинтус","Отделочные материалы/Плитка керамическая","Смеси строительные","Смеси строительные/Гидроизоляция","Смеси строительные/Грунтовки","Смеси строительные/Затирки","Смеси строительные/Кладочные смеси","Смеси строительные/Наливные полы","Смеси строительные/Пескобетон","Смеси строительные/Плиточный клей","Смеси строительные/Цемент","Смеси строительные/Шпаклевки","Смеси строительные/Штукатурки","Электрика","Электрика/Автоматы","Электрика/Кабель","Электрика/Подрозетники","Электрика/УЗО и дифавтоматы","Электрика/Щиты"];
-  function loadCategories(){
-    apiGet('/categories').then(list=>{
-      // если сервер вернул мало категорий — берём полное дерево из кода
-      if(Array.isArray(list)&&list.length>=DEFAULT_CATS.length){categories=['Все',...list];}
-      else{categories=['Все',...DEFAULT_CATS];}
-      renderCats();
-    }).catch(e=>{categories=['Все',...DEFAULT_CATS];renderCats();console.error(e);});
-  }
-  const emojiByCat={'Инструменты':'🔧','Материалы':'🧱','Сантехника':'🚿','Отделка':'🎨','Электрика':'💡'};
+let toastTimer=null;
+function toast(msg,action){
+  const t=$('toast');
+  t.innerHTML=esc(msg)+(action?`<button data-act="toast-action">${esc(action.label)}</button>`:'');
+  toast._fn=action&&action.fn;
+  t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),action?4500:2400);
+}
 
-  // адаптер: поля Supabase (in_stock) → формат сайта (inStock)
-  function adaptProduct(p){
-    return {id:String(p.id),name:p.name,categories:p.categories||[],category:(p.categories&&p.categories[0])||'',
-            description:p.description,images:p.images||[],img:(p.images&&p.images[0])||'',
-            price:p.price||0,weight:p.weight||0,inStock:p.in_stock};
-  }
-  function loadProducts(){
-    apiGet('/products').then(data=>{
-      // архивные товары (in_stock = -1) на сайте не показываем
-      allProducts=(data||[]).filter(p=>p.in_stock!==-1).map(adaptProduct);
-      renderCats();renderProducts();
-    }).catch(e=>{document.getElementById('products').innerHTML='<div class="empty">Не удалось загрузить товары.<br>Обновите страницу.</div>';console.error(e);});
-  }
-  function renderCats(){
-    const mains=['Все'];
-    categories.forEach(c=>{if(c!=='Все'){const m=c.split('/')[0].trim();if(!mains.includes(m))mains.push(m);}});
-    document.getElementById('cats').innerHTML=mains.map(c=>`<button class="cat ${c===currentCat?'active':''}" onclick="selectCat('${c.replace(/'/g,"")}')">${emojiByCat[c]?emojiByCat[c]+' ':''}${c}</button>`).join('');
-  }
+// =====================================================================
+//  Состояние
+// =====================================================================
+let products=[], byId={}, alias={}, localCat=null;
+let cart=load('sh_cart',{}), favorites=load('sh_fav',{}), recent=load('sh_recent',[]);
+let user=load('sh_user',null);          // {name, phone, token}
+let curCat='', sortMode='default', query='', list=[], shown=0;
+const PAGE=24, details={};
+let tgBot={enabled:false,username:''};
+let shipMode='pickup', afterLogin=null;
+const SHOP={lat:55.5022,lon:37.5575};
+const MANAGER_PHONE='+7 925 008-77-88';
+const COLORS={'белый':'#fff','супербелый':'#fff','супер белый':'#fff','серый':'#9aa0a6','темно-серый':'#5f6368','светло-серый':'#cfd3d7','черный':'#111','красный':'#e53935','зеленый':'#2e7d32','синий':'#1e63d6','голубой':'#5ab0f0','светло-голубой':'#9ed2f7','желтый':'#f5c518','светло-желтый':'#f9e27d','бежевый':'#d9c3a0','светло-бежевый':'#eadcc3','коричневый':'#7b4a2d','светло-коричневый':'#a47551','розовый':'#f4a6c1','оранжевый':'#f97316','золотистый':'#d4a72c','серебристый':'#c0c4c8','оцинкованный':'linear-gradient(135deg,#e1e4e8,#8f99a3)','аквамариновый':'#5fd3c4','серо-голубой':'#8fa3b8','сиреневый':'#b39ddb','серо-розовый':'#c9a9a6','прозрачный':'clear','прозрачная':'clear','бесцветный':'clear'};
+function swatch(v){const c=COLORS[norm(v)];if(!c)return '';return c==='clear'?'<i class="sw clear"></i>':`<i class="sw" style="background:${c}"></i>`;}
 
-  // ===== Дерево категорий (боковое меню) =====
-  function openCatMenu(){renderCatTree();document.getElementById('cat-menu-overlay').style.display='block';document.getElementById('cat-menu').style.transform='translateX(0)';}
-  function closeCatMenu(){document.getElementById('cat-menu-overlay').style.display='none';document.getElementById('cat-menu').style.transform='translateX(-100%)';}
-  function buildCatTree(){
-    // categories = массив строк, часть с "/" — подкатегории
-    const tree={};
-    categories.forEach(c=>{
-      if(c==='Все')return;
-      const parts=c.split('/');
-      const main=parts[0].trim();
-      if(!tree[main])tree[main]={subs:[],full:main};
-      if(parts.length>1)tree[main].subs.push({name:parts[1].trim(),full:c});
-    });
-    return tree;
+// =====================================================================
+//  Сервер
+// =====================================================================
+function authHeaders(extra){const h=Object.assign({},extra||{});if(user&&user.token)h.Authorization='Bearer '+user.token;return h;}
+async function api(path,opt){
+  opt=opt||{};
+  let r;
+  try{r=await fetch(API+path,{method:opt.method||'GET',headers:authHeaders(opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined});}
+  catch(e){const err=new Error('Нет связи с сервером. Проверьте интернет');err.status=0;throw err;}
+  let data=null;try{data=await r.json();}catch(_){}
+  if(!r.ok){
+    const err=new Error((data&&data.error)||('Ошибка '+r.status));err.status=r.status;err.data=data;
+    if(r.status===401&&data&&data.relogin&&user)sessionExpired();
+    throw err;
   }
-  function renderCatTree(){
-    const tree=buildCatTree();
-    let html='<div onclick="selectCatFromMenu(\'Все\')" style="padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;border-bottom:1px solid var(--border);">🏠 Все товары</div>';
-    Object.keys(tree).forEach((main,i)=>{
-      const t=tree[main];
-      const hasSubs=t.subs.length>0;
-      html+=`<div class="cat-tree-item">
-        <div onclick="${hasSubs?`toggleCatSub(${i})`:`selectCatFromMenu('${t.full.replace(/'/g,"")}')`}" style="padding:14px 20px;font-size:16px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-          <span onclick="event.stopPropagation();selectCatFromMenu('${t.full.replace(/'/g,"")}')">${main}</span>
-          ${hasSubs?`<span id="arr-${i}" style="font-size:13px;color:var(--muted);">▼</span>`:''}
-        </div>
-        ${hasSubs?`<div id="sub-${i}" style="display:none;background:var(--surface);">${t.subs.map(s=>`<div onclick="selectCatFromMenu('${s.full.replace(/'/g,"")}')" style="padding:11px 20px 11px 36px;font-size:14px;color:var(--text);cursor:pointer;border-top:1px solid var(--border);">${s.name}</div>`).join('')}</div>`:''}
-      </div>`;
-    });
-    document.getElementById('cat-tree').innerHTML=html;
-  }
-  function toggleCatSub(i){
-    const sub=document.getElementById('sub-'+i);const arr=document.getElementById('arr-'+i);
-    if(sub.style.display==='none'){sub.style.display='block';if(arr)arr.textContent='▲';}
-    else{sub.style.display='none';if(arr)arr.textContent='▼';}
-  }
-  function selectCatFromMenu(cat){
-    currentCat=cat;closeCatMenu();switchView('catalog');renderCats();renderProducts();
-    window.scrollTo(0,0);
-  }
-  function selectCat(c){currentCat=c;renderCats();renderProducts();}
-  function getPhotos(p){
-    let arr=[];
-    if(Array.isArray(p.images))arr=p.images.filter(u=>u&&u.trim());
-    else if(p.img)arr=[p.img];
-    return arr;
-  }
-  function imgOrEmoji(p){const ph=getPhotos(p);if(ph.length)return `<img src="${ph[0]}" alt="">`;return p.emoji||emojiByCat[p.category]||'📦';}
-  function emojiFor(p){return p.emoji||emojiByCat[p.category]||'📦';}
-  function fmt(n){return (Math.round(n)||0).toLocaleString('ru-RU');}
-  function weightText(p){return p.weight?`Вес: ${p.weight} кг`:'';}
-  function renderProducts(){
-    let list=allProducts.filter(p=>{
-      if(currentCat==='Все')return true;
-      const cats=p.categories||[];
-      return cats.includes(currentCat)||p.category===currentCat||cats.some(c=>c.split('/')[0].trim()===currentCat)||cats.some(c=>c.indexOf(currentCat+'/')===0);
-    });
-    list.sort((a,b)=>sortAsc?(a.price||0)-(b.price||0):(b.price||0)-(a.price||0));
-    const el=document.getElementById('products');
-    el.innerHTML=list.length?'<div class="grid">'+list.map(cardHTML).join('')+'</div>':'<div class="empty">В этой категории пока нет товаров</div>';
-  }
-  function cardHTML(p){
-    const fav=favorites[p.id]?'active':'';
-    const w=weightText(p)?`<div class="weight">${weightText(p)}</div>`:'';
-    return `<div class="card" onclick="openDetail('${p.id}')"><div class="card-img"><button class="fav ${fav}" onclick="event.stopPropagation();toggleFav('${p.id}')">♥</button>${imgOrEmoji(p)}</div><div class="brand">${p.category||''}</div><div class="name">${p.name||''}</div>${w}<div class="price-row"><div><div class="price">${fmt(p.price)} ₽</div></div><button class="add-btn" onclick="event.stopPropagation();addToCart('${p.id}')">+</button></div></div>`;
-  }
-  function openDetail(id){
-    const p=allProducts.find(x=>x.id===id);if(!p)return;
-    const w=p.weight?`<div class="delivery-row"><div class="left"><span class="ico">⚖️</span> Вес</div><span>${p.weight} кг</span></div>`:'';
-    document.getElementById('sheet-content').innerHTML=`<div class="sheet-img-wrap">${galleryHTML(p)}</div><div class="sheet-body"><div class="sheet-brand">${p.category||''}</div><div class="sheet-name">${p.name||''}</div><div style="display:flex;align-items:center;gap:14px;"><span class="sheet-price">${fmt(p.price)} ₽</span></div><div class="sheet-stock"><span class="dot"></span> В наличии${p.inStock!=null?': '+p.inStock+' шт':''}</div><div class="divider"></div><div class="sheet-h">Описание</div><div class="sheet-desc">${p.description||'Описание появится позже.'}</div><div class="divider"></div><div class="sheet-h">Доставка и оплата</div>${w}<div class="delivery-row"><div class="left"><span class="ico">🏪</span> Самовывоз</div><span class="free">Бесплатно</span></div><div class="delivery-row"><div class="left"><span class="ico">🚚</span> Курьером</div><span style="color:var(--accent);">Обсуждается</span></div><p style="color:var(--muted);font-size:13px;line-height:1.6;margin-top:8px;">💬 Оплата будет после оформления заказа. Менеджер принимает заказ, после этого можно оплатить онлайн или наличными.</p>
-      <div id="add-area">
-        <button class="checkout-btn" style="margin-top:20px;" onclick="showQtyPicker('${p.id}')">🛒 Добавить в корзину</button>
-      </div></div>`;
-    window._detailQty=1;
-    galleryIndex=0;
-    document.getElementById('detail-modal').classList.add('open');
-  }
-  let galleryIndex=0, galleryPhotos=[];
-  function galleryHTML(p){
-    const ph=getPhotos(p);
-    galleryPhotos=ph;
-    if(!ph.length){
-      return `<div class="sheet-img"><button class="sheet-back" onclick="closeDetail()">←</button>${p.emoji||emojiByCat[p.category]||'📦'}</div>`;
-    }
-    const slides=ph.map(u=>`<div class="gallery-slide"><img src="${u}" alt=""></div>`).join('');
-    const dots=ph.length>1?`<div class="gallery-dots">${ph.map((_,i)=>`<span class="${i===0?'on':''}" onclick="goSlide(${i})"></span>`).join('')}</div>`:'';
-    const arrows=ph.length>1?`<button class="gallery-arrow left" onclick="moveSlide(-1)">‹</button><button class="gallery-arrow right" onclick="moveSlide(1)">›</button>`:'';
-    return `<div class="gallery"><button class="sheet-back" onclick="closeDetail()" style="z-index:4;">←</button><div class="gallery-track" id="gallery-track">${slides}</div>${arrows}${dots}</div>`;
-  }
-  function goSlide(i){
-    if(!galleryPhotos.length)return;
-    galleryIndex=(i+galleryPhotos.length)%galleryPhotos.length;
-    const track=document.getElementById('gallery-track');
-    if(track)track.style.transform=`translateX(-${galleryIndex*100}%)`;
-    document.querySelectorAll('.gallery-dots span').forEach((d,idx)=>d.classList.toggle('on',idx===galleryIndex));
-  }
-  function moveSlide(d){goSlide(galleryIndex+d);}
-  function closeDetail(){document.getElementById('detail-modal').classList.remove('open');}
-  document.getElementById('detail-modal').addEventListener('click',e=>{if(e.target.id==='detail-modal')closeDetail();});
-  function toggleFav(id){if(favorites[id])delete favorites[id];else favorites[id]=true;saveFav();renderProducts();if(!document.getElementById('view-fav').classList.contains('hidden'))renderFav();}
-  function renderFav(){const list=allProducts.filter(p=>favorites[p.id]);const el=document.getElementById('fav-list');el.innerHTML=list.length?'<div class="grid">'+list.map(cardHTML).join('')+'</div>':'<div class="empty">Вы пока ничего не добавили в избранное ♥</div>';}
-  function addToCart(id){cart[id]=(cart[id]||0)+1;saveCart();updateBadge();flash();}
-  function showQtyPicker(id){
-    window._detailQty=1;
-    document.getElementById('add-area').innerHTML=`
-      <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px;">
-        <button onclick="detailQty(-1)" style="width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:26px;cursor:pointer;flex-shrink:0;">−</button>
-        <input id="detail-qty-input" type="number" min="1" value="1" onchange="detailQtySet(this.value)" oninput="detailQtySet(this.value)" style="width:80px;height:54px;text-align:center;font-size:24px;font-weight:800;border:2px solid var(--border);border-radius:12px;font-family:inherit;">
-        <button onclick="detailQty(1)" style="width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:var(--accent);font-size:26px;cursor:pointer;flex-shrink:0;">+</button>
-      </div>
-      <button class="checkout-btn" style="margin-top:16px;" onclick="addToCartQty('${id}')">✅ Добавить в корзину</button>`;
-  }
-  function detailQty(d){
-    window._detailQty=Math.max(1,(window._detailQty||1)+d);
-    const el=document.getElementById('detail-qty-input');if(el)el.value=window._detailQty;
-  }
-  function detailQtySet(v){window._detailQty=Math.max(1,parseInt(v)||1);}
-  function addToCartQty(id){
-    const q=window._detailQty||1;
-    cart[id]=(cart[id]||0)+q;
-    saveCart();updateBadge();flash();
-    closeDetail(); // просто закрываем товар, корзину НЕ открываем
-  }
-  function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];saveCart();updateBadge();renderCart();}
-  function updateBadge(){const n=Object.values(cart).reduce((a,b)=>a+b,0);const b=document.getElementById('cart-badge');if(n>0){b.textContent=n;b.classList.remove('hidden');}else b.classList.add('hidden');}
-  function flash(){const b=document.getElementById('cart-badge');b.style.transform='scale(1.4)';setTimeout(()=>b.style.transform='scale(1)',150);}
-  function cartSum(){return Object.entries(cart).reduce((s,[id,q])=>{const p=allProducts.find(x=>x.id===id);return s+(p?p.price*q:0);},0);}
-  function cartWeight(){return Object.entries(cart).reduce((s,[id,q])=>{const p=allProducts.find(x=>x.id===id);return s+(p&&p.weight?p.weight*q:0);},0);}
-  function calcDelivery(){
-    const weight=cartWeight();
-    if(deliveryKm===null)return null;
-    const km=Math.ceil(deliveryKm);
-    const kg=Math.ceil(weight);
-    const price=km*PRICE_PER_KM + kg*PRICE_PER_KG;
-    return{price,free:false,km,kg,weight};
-  }
-  function renderCart(){
-    const el=document.getElementById('cart-list');const ids=Object.keys(cart);
-    if(!ids.length){el.innerHTML='<div class="empty">Корзина пуста 🛒<br>Добавьте товары из каталога</div>';return;}
-    let html=ids.map(id=>{const p=allProducts.find(x=>x.id===id);if(!p)return'';const w=p.weight?`<div class="w">${p.weight} кг × ${cart[id]} = ${(p.weight*cart[id]).toFixed(1)} кг</div>`:'';return `<div class="cart-item"><div class="cart-emoji">${imgOrEmoji(p)}</div><div class="cart-info"><div class="n">${p.name}</div><div class="p">${fmt(p.price)} ₽</div>${w}</div><div class="qty"><button onclick="changeQty('${id}',-1)">−</button><span>${cart[id]}</span><button onclick="changeQty('${id}',1)">+</button></div></div>`;}).join('');
-    html+=`<div class="sheet-h" style="margin-top:8px;">Способ получения</div><div class="ship-options"><label class="ship-opt sel" data-ship="pickup"><span class="l">🏪 Самовывоз</span><span class="free">Бесплатно</span></label><label class="ship-opt" data-ship="courier"><span class="l">🚚 Курьером</span><span id="courier-price" style="color:var(--accent);">Обсуждается</span></label></div>`;
-    html+=`<div id="courier-block" class="hidden"><div class="sheet-h">📍 Адрес доставки</div><input id="addr-input" class="field" placeholder="Город, улица, дом, квартира" onkeydown="if(event.key==='Enter')findAddress()"><button class="checkout-btn" style="background:var(--surface2);margin-bottom:12px;" onclick="findAddress()">🔍 Найти адрес на карте</button><p style="color:var(--muted);font-size:13px;margin-bottom:10px;">Напишите адрес и нажмите «Найти» — карта сама поставит точку. Или нажмите место на карте вручную.</p><div id="map"><div class="map-fallback">Загрузка карты…</div></div><div id="addr-shown" style="margin-top:14px;"></div><div id="delivery-info"></div></div>`;
-    html+=`<div class="cart-total" id="cart-total"></div><button class="checkout-btn" id="checkout-btn" onclick="checkout()">Оформить заказ</button>`;
-    el.innerHTML=html;bindShipOptions();updateTotals();
-  }
-  function bindShipOptions(){
-    document.querySelectorAll('.ship-opt').forEach(opt=>{opt.addEventListener('click',()=>{document.querySelectorAll('.ship-opt').forEach(o=>o.classList.remove('sel'));opt.classList.add('sel');currentShip=opt.dataset.ship;const cb=document.getElementById('courier-block');cb.classList.toggle('hidden',currentShip!=='courier');if(currentShip==='courier')setTimeout(initShopMap,300);updateTotals();});});
-  }
-  function updateTotals(){
-    const sum=cartSum();
-    const tot=document.getElementById('cart-total');
-    let deliveryLabel;
-    if(currentShip==='courier'){deliveryLabel='<span style="color:var(--accent);">Менеджер свяжется</span>';}
-    else{deliveryLabel='<span class="free">Бесплатно</span>';}
-    if(tot)tot.innerHTML=`<div class="ct-row"><span>Товары (${Object.values(cart).reduce((a,b)=>a+b,0)} шт)</span><span>${fmt(sum)} ₽</span></div><div class="ct-row"><span>Доставка</span><span>${deliveryLabel}</span></div><div class="ct-row big"><span>Итого за товары</span><span>${fmt(sum)} ₽</span></div>${currentShip==='courier'?'<p style="color:var(--muted);font-size:13px;margin-top:10px;">💬 Стоимость доставки менеджер обсудит с вами после оформления</p>':''}`;
-    const cb=document.getElementById('checkout-btn');if(cb)cb.textContent='Оформить заказ';
-  }
-  let deliveryPlacemark=null, routeLine=null;
-  function initShopMap(){
-    const mapEl=document.getElementById('map');
-    if(!mapEl)return;
-    if(typeof ymaps==='undefined'){
-      mapEl.innerHTML='<div class="map-fallback">Карта недоступна. Введите адрес и нажмите «Рассчитать».</div>';
-      return;
-    }
-    ymaps.ready(function(){
+  return data;
+}
+function sessionExpired(){
+  user=null;save('sh_user',null);updateProfile();
+  toast('Войдите заново, чтобы продолжить',{label:'Войти',fn:()=>openLogin()});
+}
+
+// =====================================================================
+//  Каталог
+// =====================================================================
+async function loadCatalog(){
+  try{
+    setProducts(await api('/catalog'));
+  }catch(e){
+    if(e.status===404){
+      // старый сервер без /catalog — собираем каталог прямо в браузере
       try{
-        if(ymap){try{ymap.destroy();}catch(e){}ymap=null;}
-        deliveryPlacemark=null;routeLine=null;
-        mapEl.innerHTML='';
-        ymap=new ymaps.Map(mapEl,{center:[SHOP.lat,SHOP.lon],zoom:11,controls:['zoomControl']});
-        ymap.geoObjects.add(new ymaps.Placemark([SHOP.lat,SHOP.lon],{balloonContent:'🏪 Магазин StroyHous, Симферопольское шоссе 17А',hintContent:'Магазин StroyHous'},{preset:'islands#redShopIcon'}));
-        // подсказка сверху
-        const hint=document.createElement('div');
-        hint.innerHTML='👆 Нажмите на карте, где нужна доставка';
-        hint.style.cssText='position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;';
-        mapEl.style.position='relative';
-        mapEl.appendChild(hint);
-        // клик по карте = точка доставки
-        ymap.events.add('click',function(e){
-          const coords=e.get('coords');
-          setDeliveryPoint(coords);
-        });
-      }catch(err){
-        console.error('Ошибка карты:',err);
-        mapEl.innerHTML='<div class="map-fallback">Не удалось загрузить карту. Введите адрес и нажмите «Рассчитать».</div>';
-      }
-    });
-  }
-
-  function setDeliveryPoint(coords){
-    if(!ymap)return;
-    // ставим/двигаем метку доставки
-    if(deliveryPlacemark){ymap.geoObjects.remove(deliveryPlacemark);}
-    deliveryPlacemark=new ymaps.Placemark(coords,{balloonContent:'📍 Сюда доставка',hintContent:'Адрес доставки'},{preset:'islands#blueHomeIcon',draggable:true});
-    ymap.geoObjects.add(deliveryPlacemark);
-    // линия магазин→точка
-    if(routeLine){ymap.geoObjects.remove(routeLine);}
-    routeLine=new ymaps.Polyline([[SHOP.lat,SHOP.lon],coords],{},{strokeColor:'#f97316',strokeWidth:3});
-    ymap.geoObjects.add(routeLine);
-    // тащим метку — пересчитываем
-    deliveryPlacemark.events.add('dragend',function(){setDeliveryPoint(deliveryPlacemark.geometry.getCoordinates());});
-    // расстояние и расчёт (без геокодера)
-    const dist=geoDistance(SHOP.lat,SHOP.lon,coords[0],coords[1]);
-    deliveryKm=dist;
-    showDeliveryCalc(dist);
-  }
-
-  function showDeliveryCalc(dist){
-    const info=document.getElementById('delivery-info');
-    if(info){
-      info.innerHTML=`<div class="info-card" style="margin-top:12px;"><p style="line-height:1.6;">✅ Адрес отмечен на карте<br><span style="color:var(--muted);font-size:14px;">Менеджер свяжется и обсудит стоимость и время доставки</span></p></div>`;
+        const rows=await api('/products');
+        localCat=CatalogCore.build(rows);
+        setProducts(localCat.items.map(p=>CatalogCore.lite(localCat,p)));
+        return;
+      }catch(e2){e=e2;}
     }
-    updateTotals();
+    $('products').innerHTML=`<div class="empty" style="grid-column:1/-1">Не удалось загрузить товары.<br>${esc(e.message)}<br><br><button class="btn ghost" style="width:auto;padding:0 22px;margin:0 auto" data-act="reload">Попробовать снова</button></div>`;
+    $('count').textContent='';
   }
-  function geoDistance(lat1,lon1,lat2,lon2){
-    // формула гаверсинуса, км — не зависит от API
-    const R=6371;
-    const dLat=(lat2-lat1)*Math.PI/180;
-    const dLon=(lon2-lon1)*Math.PI/180;
-    const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-  }
-  function findAddress(){
-    const addr=document.getElementById('addr-input').value.trim();
-    if(!addr){alert('Введите адрес');return;}
-    const info=document.getElementById('delivery-info');
-    if(info)info.innerHTML='<div class="loading" style="padding:16px;"><div class="spinner"></div>Ищем адрес…</div>';
-    // Nominatim (OpenStreetMap) — бесплатный геокодер без ключа
-    const url=`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr)}&limit=1&accept-language=ru`;
-    fetch(url,{headers:{'Accept':'application/json'}}).then(r=>r.json()).then(data=>{
-      if(!data||!data.length){if(info)info.innerHTML='<div class="info-card"><p style="color:var(--red);">Адрес не найден. Уточните (город, улица, дом) или нажмите точку на карте.</p></div>';return;}
-      const coords=[parseFloat(data[0].lat),parseFloat(data[0].lon)];
-      deliveryAddr=data[0].display_name||addr;
-      const sh=document.getElementById('addr-shown');if(sh)sh.innerHTML=`<div class="info-card" style="padding:14px;"><div style="color:var(--muted);font-size:13px;">Найдено:</div><div style="font-weight:600;font-size:14px;margin-top:2px;">📍 ${deliveryAddr}</div></div>`;
-      if(ymap)ymap.setCenter(coords,15);
-      setDeliveryPoint(coords);
-    }).catch(e=>{
-      console.error('Nominatim:',e);
-      if(info)info.innerHTML='<div class="info-card"><p style="color:var(--muted);">Поиск временно недоступен. Нажмите нужную точку прямо на карте.</p></div>';
-    });
-  }
-  function manualKm(v){deliveryKm=parseFloat(v)||null;updateTotals();}
-  function doSearch(){
-    const q=document.getElementById('search-input').value.toLowerCase().trim();const el=document.getElementById('search-results');
-    if(!q){el.innerHTML='';return;}
-    const list=allProducts.filter(p=>(p.name||'').toLowerCase().includes(q)||(p.category||'').toLowerCase().includes(q));
-    el.innerHTML=list.length?'<div class="grid">'+list.map(cardHTML).join('')+'</div>':'<div class="empty">Ничего не найдено</div>';
-  }
-  function checkout(){
-    if(!Object.keys(cart).length){alert('Корзина пуста');return;}
-    if(!user){alert('Сначала войдите по номеру телефона');openLogin();return;}
-    let addrText='';
-    if(currentShip==='courier'){
-      addrText=document.getElementById('addr-input')?document.getElementById('addr-input').value.trim():'';
-      if(!addrText){alert('Напишите адрес доставки');return;}
-    }
-    const sum=cartSum();
-    const shipName={pickup:'Самовывоз',courier:'Курьером'}[currentShip];
-    const items=Object.entries(cart).map(([id,q])=>{const p=allProducts.find(x=>x.id===id);return{name:p?p.name:'',price:p?p.price:0,qty:q,emoji:p?emojiFor(p):'📦'};});
-    const order={
-      name:user.name||'',phone:user.phone,items:items,
-      delivery:shipName,address:addrText,
-      total:sum,status:'Новый',status_order:-1,paid:false,paid_cash:false
-    };
-    const btn=document.getElementById('checkout-btn');
-    if(btn){btn.disabled=true;btn.textContent='Оформляем…';}
-    apiSend('/orders','POST',{name:order.name,phone:order.phone,items:order.items,total:order.total,delivery:order.delivery,address:order.address}).then(()=>{
-      alert(`Заказ оформлен! ✅\n\n${user.name}, ${user.phone}\nПолучение: ${shipName}${currentShip==='courier'?', '+addrText:''}\nСумма товаров: ${fmt(sum)} ₽\n\n💬 Менеджер проверит заказ, свяжется с вами и подтвердит. После подтверждения вы сможете оплатить.`);
-      cart={};saveCart();deliveryKm=null;updateBadge();renderCart();
-    }).catch(e=>{console.error(e);alert('Не удалось оформить заказ. Попробуйте ещё раз.');if(btn){btn.disabled=false;updateTotals();}});
-  }
-  function openLogin(){setAuthMode('login');document.getElementById('login-modal').classList.add('open');}
-  function closeLogin(){document.getElementById('login-modal').classList.remove('open');}
-  document.getElementById('login-modal').addEventListener('click',e=>{if(e.target.id==='login-modal')closeLogin();});
+}
+function setProducts(arr){
+  products=(arr||[]).filter(p=>p&&p.id&&p.stock!==-1);
+  byId={};alias={};
+  for(const p of products){byId[p.id]=p;(p.alt||[]).forEach(a=>alias[a]=p.id);p._hay=norm(p.name+' '+(p.cats||[]).join(' '));}
+  // корзина, избранное, просмотренные: старые номера → текущие, пропавшие товары убираем
+  const fix=id=>byId[id]?id:(alias[id]||null);
+  const c2={};for(const id in cart){const n=fix(id);if(n&&cart[id]>0)c2[n]=(c2[n]||0)+cart[id];}cart=c2;save('sh_cart',cart);
+  const f2={};for(const id in favorites){const n=fix(id);if(n)f2[n]=true;}favorites=f2;save('sh_fav',favorites);
+  recent=recent.map(fix).filter((id,i,a)=>id&&a.indexOf(id)===i);save('sh_recent',recent);
+  updateBadge();renderCats();applyFilters();renderRecent();
+  if(!$('view-cart').classList.contains('hidden'))renderCart();
+  if(!$('view-fav').classList.contains('hidden'))renderFav();
+}
+function resolveId(id){id=String(id);return byId[id]?id:(alias[id]||id);}
+const inCat=(p,c)=>!c||(p.cats||[]).some(x=>x===c||x.indexOf(c+'/')===0);
 
-  let regPhone='';
-  // показать нужный экран, скрыть остальные
-  function showAuthStep(id){
-    ['step-login','step-reg-phone'].forEach(s=>{
-      const el=document.getElementById(s);
-      if(el)el.classList.toggle('hidden',s!==id);
-    });
+// ---------- категории ----------
+function catTree(){
+  const tree={};
+  for(const p of products)for(const c of (p.cats||[])){
+    const [main,sub]=c.split('/').map(s=>s&&s.trim());
+    if(!main)continue;
+    const t=tree[main]||(tree[main]={n:new Set(),subs:{}});
+    t.n.add(p.id);
+    if(sub){(t.subs[sub]||(t.subs[sub]=new Set())).add(p.id);}
   }
-  function setAuthMode(mode){
-    const isReg=mode==='reg';
-    document.getElementById('login-title').textContent=isReg?'Регистрация':'Вход';
-    document.getElementById('tab-login').style.background=isReg?'transparent':'var(--accent)';
-    document.getElementById('tab-reg').style.background=isReg?'var(--accent)':'transparent';
-    document.getElementById('auth-tabs').classList.remove('hidden');
-    showAuthStep(isReg?'step-reg-phone':'step-login');
-  }
+  return tree;
+}
+function renderCats(){
+  const tree=catTree(), mains=Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru'));
+  const main=curCat.split('/')[0];
+  $('cats').innerHTML=`<button class="chip${!curCat?' on':''}" data-act="cat" data-cat="">Все товары</button>`+mains.map(m=>`<button class="chip${main===m?' on':''}" data-act="cat" data-cat="${esc(m)}">${esc(m)}</button>`).join('');
+  const subEl=$('subcats');
+  if(main&&tree[main]&&Object.keys(tree[main].subs).length>1){
+    const subs=Object.keys(tree[main].subs).sort((a,b)=>a.localeCompare(b,'ru'));
+    subEl.innerHTML=`<button class="chip${curCat===main?' on':''}" data-act="cat" data-cat="${esc(main)}">Все</button>`+subs.map(s=>{const full=main+'/'+s;return `<button class="chip${curCat===full?' on':''}" data-act="cat" data-cat="${esc(full)}">${esc(s)}</button>`;}).join('');
+    subEl.classList.remove('hidden');
+  }else subEl.classList.add('hidden');
+  // выбранная категория — в зоне видимости
+  requestAnimationFrame(()=>document.querySelectorAll('.chips .chip.on').forEach(b=>b.scrollIntoView({block:'nearest',inline:'center'})));
+}
+function renderTree(){
+  const tree=catTree(), mains=Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru'));
+  $('tree').innerHTML=`<button class="dr-item" data-act="cat" data-cat="">Все товары <span class="n">${countCards('')}</span></button>`+mains.map((m,i)=>{
+    const subs=Object.keys(tree[m].subs).sort((a,b)=>a.localeCompare(b,'ru'));
+    return `<button class="dr-item" data-act="${subs.length?'tree-toggle':'cat'}" data-cat="${esc(m)}" data-i="${i}">${esc(m)} <span class="n">${subs.length?'▾':countCards(m)}</span></button>`+
+      (subs.length?`<div class="dr-sub hidden" id="tr-${i}"><button class="dr-item" data-act="cat" data-cat="${esc(m)}">Все в разделе <span class="n">${countCards(m)}</span></button>${subs.map(s=>`<button class="dr-item" data-act="cat" data-cat="${esc(m+'/'+s)}">${esc(s)} <span class="n">${countCards(m+'/'+s)}</span></button>`).join('')}</div>`:'');
+  }).join('');
+}
+function openDrawer(){renderTree();$('drawer-bg').style.display='block';$('drawer').classList.add('open');}
+function closeDrawer(){$('drawer-bg').style.display='none';$('drawer').classList.remove('open');}
+function selectCat(c){
+  curCat=c||'';query='';$('q').value='';$('q-clear').classList.add('hidden');
+  closeDrawer();
+  if(location.hash&&location.hash!=='#')go('#');
+  renderCats();applyFilters();renderRecent();
+  window.scrollTo({top:0});
+}
 
-  // ===== ВХОД ПО ПАРОЛЮ =====
-  function doLogin(){
-    const phone=document.getElementById('login-phone').value.trim();
-    const pass=document.getElementById('login-pass').value.trim();
-    if(phone.replace(/\D/g,'').length<11){alert('Введите корректный номер телефона');return;}
-    if(!pass){alert('Введите пароль');return;}
-    const btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='Входим…';
-    apiSend('/login','POST',{phone:phone.replace(/\D/g,''),password:pass}).then(res=>{
-      btn.disabled=false;btn.textContent='Войти';
-      user={name:res.user.name||'',phone:res.user.phone};
-      localStorage.setItem('sh_user',JSON.stringify(user));
-      closeLogin();updateLoginChip();updateProfile();
-      alert('Вы вошли! ✅\n'+(user.name||user.phone));
-    }).catch(e=>{
-      btn.disabled=false;btn.textContent='Войти';
-      const msg=String(e.message||'');
-      if(msg.indexOf('не зарегистрирован')>=0||msg.indexOf('404')>=0)alert('Этот номер не зарегистрирован.\nНажмите «Регистрация».');
-      else alert('Неверный телефон или пароль');
-    });
+// ---------- список товаров ----------
+function collapse(arr){
+  // серия (размеры/цвета) — одной карточкой
+  const seen={},out=[];
+  for(const p of arr){
+    if(!p.family){out.push(p);continue;}
+    if(seen[p.family]!=null){if(p.frep)out[seen[p.family]]=p;continue;}
+    seen[p.family]=out.length;out.push(p);
   }
+  return out;
+}
+function countCards(c){return collapse(products.filter(p=>inCat(p,c))).length;}
+function searchList(q){
+  const words=norm(q).split(' ').filter(Boolean), nq=norm(q);
+  const res=[];
+  for(const p of products){
+    if(!words.every(w=>p._hay.indexOf(w)>=0))continue;
+    const name=norm(p.name);
+    p._score=(name.indexOf(nq)>=0?2:0)+(name.indexOf(words[0])===0?1:0);
+    res.push(p);
+  }
+  return res;
+}
+function applyFilters(){
+  let arr;
+  if(query){arr=searchList(query);if(sortMode==='default')arr=arr.slice().sort((a,b)=>b._score-a._score);}
+  else arr=collapse(products.filter(p=>inCat(p,curCat)));
+  const pr=p=>p.price>0?p.price:Infinity;
+  if(sortMode==='cheap')arr=arr.slice().sort((a,b)=>pr(a)-pr(b));
+  else if(sortMode==='expensive')arr=arr.slice().sort((a,b)=>(b.price||0)-(a.price||0));
+  else if(sortMode==='name')arr=arr.slice().sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  list=arr;shown=0;
+  $('count').textContent=query?`Найдено: ${arr.length} ${plural(arr.length,'товар','товара','товаров')}`:`${arr.length} ${plural(arr.length,'товар','товара','товаров')}`;
+  $('products').innerHTML=arr.length?'':`<div class="empty" style="grid-column:1/-1">${query?'Ничего не нашлось.<br>Попробуйте другое слово или проверьте раскладку':'В этой категории пока нет товаров'}</div>`;
+  renderMore();
+}
+function renderMore(){
+  if(shown>=list.length){$('more').classList.add('hidden');return;}
+  const part=list.slice(shown,shown+PAGE);shown+=part.length;
+  $('products').insertAdjacentHTML('beforeend',part.map(p=>cardHTML(p)).join(''));
+  $('more').classList.toggle('hidden',shown>=list.length);
+  // если экран большой и низ списка всё ещё виден — догружаем сразу
+  requestAnimationFrame(()=>{if(shown<list.length&&!$('view-catalog').classList.contains('hidden')&&$('sentinel').getBoundingClientRect().top<innerHeight+900)renderMore();});
+}
+function variantsNote(p){
+  if(!p.fsize||p.fsize<2)return '';
+  const color=/^(Цвет|Оттенок)/.test(p.fdim||'');
+  return color?`${p.fsize} ${plural(p.fsize,'цвет','цвета','цветов')}`:`${p.fsize} ${plural(p.fsize,'вариант','варианта','вариантов')}`;
+}
+function buyHTML(p,collapsed){
+  const q=cart[p.id]||0;
+  if(q)return `<div class="step"><button data-act="dec" aria-label="Меньше">−</button><span>${q} ${esc(p.unit||'шт')}</span><button data-act="inc" aria-label="Больше">+</button></div>`;
+  if(collapsed)return '<button class="btn ghost" data-act="open">Выбрать</button>';
+  return '<button class="btn" data-act="add">В корзину</button>';
+}
+function cardHTML(p){
+  const collapsed=!query&&p.fsize>1&&!cart[p.id];
+  const note=!query?variantsNote(p):'';
+  return `<article class="card" data-id="${esc(p.id)}"><div class="pic">${picHTML(p.image,p.name)}<button class="fav${favorites[p.id]?' on':''}" data-act="fav" aria-label="В избранное">${HEART}</button></div><div class="price">${priceHTML(p)}</div><div class="card-name">${esc(p.name)}</div>${note?`<div class="card-var">${note}</div>`:''}<div class="card-buy">${buyHTML(p,collapsed)}</div></article>`;
+}
+function miniHTML(p){return `<div class="mini" data-id="${esc(p.id)}"><div class="pic">${picHTML(p.image,p.name)}</div><div class="price">${priceHTML(p)}</div><div class="card-name">${esc(p.name)}</div></div>`;}
+// обновить кнопки покупки у всех карточек товара, не перерисовывая список
+function refreshCards(id){
+  const p=byId[id];if(!p)return;
+  document.querySelectorAll(`.card[data-id="${CSS.escape(id)}"]`).forEach(c=>{
+    const collapsed=!query&&p.fsize>1&&!cart[p.id];
+    c.querySelector('.card-buy').innerHTML=buyHTML(p,collapsed);
+    c.querySelector('.fav').classList.toggle('on',!!favorites[id]);
+  });
+}
+function renderRecent(){
+  const items=recent.map(id=>byId[id]).filter(Boolean).slice(0,12);
+  const show=items.length>=2&&!curCat&&!query;
+  $('recent-wrap').classList.toggle('hidden',!show);
+  if(show)$('recent').innerHTML=items.map(miniHTML).join('');
+}
 
-  // ===== РЕГИСТРАЦИЯ (без SMS) =====
-  function regFinish(){
-    const name=document.getElementById('reg-name').value.trim();
-    const phone=document.getElementById('reg-phone').value.trim();
-    const pass=document.getElementById('reg-pass').value.trim();
-    if(!name){alert('Введите ваше имя');return;}
-    if(phone.replace(/\D/g,'').length<11){alert('Введите корректный номер телефона');return;}
-    if(!pass){alert('Придумайте пароль');return;}
-    const ph=phone.replace(/\D/g,'');
-    const code=(document.getElementById('reg-code').value||'').replace(/\D/g,'');
-    if(tgBot.enabled&&code.length!==6){alert('Введите 6-значный код из Telegram-бота.\nОткройте бота, нажмите «Старт» и «Отправить мой номер».');return;}
-    const btn=document.getElementById('reg-send-btn');btn.disabled=true;btn.textContent='Регистрируем…';
-    apiSend('/register','POST',{phone:ph,name:name,password:pass,code:code}).then(res=>{
-      btn.disabled=false;btn.textContent='Зарегистрироваться';
-      user={name:name,phone:ph};
-      localStorage.setItem('sh_user',JSON.stringify(user));
-      closeLogin();updateLoginChip();updateProfile();
-      alert('Регистрация завершена! ✅\nТеперь вы можете входить по телефону и паролю.');
-    }).catch(e=>{btn.disabled=false;btn.textContent='Зарегистрироваться';const m=String(e.message||'');alert(/код|Telegram|попыток/i.test(m)?m:'Ошибка регистрации. Попробуйте ещё раз.');console.error(e);});
-  }
+// ---------- поиск ----------
+let qTimer=null;
+$('q').addEventListener('input',()=>{
+  clearTimeout(qTimer);
+  qTimer=setTimeout(()=>{
+    query=$('q').value.trim();
+    $('q-clear').classList.toggle('hidden',!query);
+    if(location.hash&&location.hash!=='#'&&!/^#p/.test(location.hash))go('#');
+    applyFilters();renderRecent();
+  },200);
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
+$('sort').addEventListener('change',e=>{sortMode=e.target.value;applyFilters();});
+// подгрузка при прокрутке
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('view-catalog').classList.contains('hidden'))renderMore();},{rootMargin:'900px'}).observe($('sentinel'));
+}
 
-  let pendingName='';
-  // Telegram-бот для кода подтверждения: сервер сообщает, включён ли он
-  let tgBot={enabled:false,username:''};
-  apiGet('/tg-bot').then(b=>{tgBot=b||tgBot;if(tgBot.enabled&&tgBot.username){
-    document.getElementById('reg-tg').classList.remove('hidden');
-    document.getElementById('reg-tg-link').href='https://t.me/'+tgBot.username+'?start=reg';
-  }}).catch(()=>{});
-  function logout(){user=null;localStorage.removeItem('sh_user');updateLoginChip();updateProfile();}
-  function updateLoginChip(){
-    const chip=document.getElementById('login-chip');
-    if(!chip)return;
-    if(user){chip.textContent='👤 '+(user.name||user.phone);chip.classList.add('logged');chip.onclick=()=>switchView('profile');}
-    else{chip.textContent='👤 Войти';chip.classList.remove('logged');chip.onclick=openLogin;}
+// =====================================================================
+//  Корзина и избранное
+// =====================================================================
+function updateBadge(){
+  const n=Object.keys(cart).length, b=$('cart-badge');
+  b.textContent=n;b.classList.toggle('hidden',!n);
+}
+function bump(){const b=$('cart-badge');b.style.transform='scale(1.35)';setTimeout(()=>b.style.transform='',160);}
+function setQty(id,q){
+  id=resolveId(id);
+  if(q>0)cart[id]=Math.min(100000,Math.floor(q));else delete cart[id];
+  save('sh_cart',cart);updateBadge();refreshCards(id);
+  if(!$('view-cart').classList.contains('hidden'))renderCart();
+}
+function addToCart(id,q){
+  id=resolveId(id);const was=cart[id]||0;setQty(id,was+(q||1));bump();
+  if(!was)toast('Добавлено в корзину',{label:'Перейти',fn:()=>go('#cart')});
+}
+function toggleFav(id){
+  id=resolveId(id);
+  if(favorites[id]){delete favorites[id];}else{favorites[id]=true;toast('Добавлено в избранное');}
+  save('sh_fav',favorites);refreshCards(id);
+  const b=document.querySelector('#pd [data-act="fav-pd"]');if(b)b.classList.toggle('on',!!favorites[id]);
+  if(!$('view-fav').classList.contains('hidden'))renderFav();
+}
+function renderFav(){
+  const arr=Object.keys(favorites).map(id=>byId[id]).filter(Boolean);
+  $('fav-list').innerHTML=arr.length?'<div class="grid">'+arr.map(p=>cardHTML(p)).join('')+'</div>':(products.length?'<div class="empty">Здесь будут товары, которые вы отметите ♥</div>':'<div class="loading"><div class="spinner"></div></div>');
+}
+function cartLines(){return Object.entries(cart).map(([id,q])=>({p:byId[id],q})).filter(x=>x.p);}
+function cartSum(){return cartLines().reduce((s,x)=>s+(x.p.price||0)*x.q,0);}
+function renderCart(){
+  const el=$('cart-list'), lines=cartLines();
+  if(!products.length){el.innerHTML='<div class="loading"><div class="spinner"></div>Загрузка…</div>';return;}
+  if(!lines.length){el.innerHTML=`<div class="empty">Корзина пуста<br><br><button class="btn" style="width:auto;padding:0 24px;margin:0 auto" data-act="nav" data-to="#">Перейти в каталог</button></div>`;return;}
+  const sum=cartSum();
+  let h=lines.map(({p,q})=>`<div class="cart-item" data-id="${esc(p.id)}"><div class="pic" data-act="open">${picHTML(p.image,p.name)}</div><div class="ci-body"><div class="ci-name" data-act="open">${esc(p.name)}</div><div class="muted" style="font-size:13px;">${p.price>0?money(p.price)+' ₽ за '+esc(p.unit||'шт'):'Цена по запросу'}</div><div class="ci-row"><div class="step"><button data-act="dec" aria-label="Меньше">−</button><span>${q} ${esc(p.unit||'шт')}</span><button data-act="inc" aria-label="Больше">+</button></div><span class="ci-sum">${money((p.price||0)*q)} ₽</span></div><button class="ci-del" data-act="remove" style="align-self:flex-start;">Удалить</button></div></div>`).join('');
+  h+=`<div class="box"><div style="font-weight:800;font-size:17px;">Получение</div>
+    <div class="opt${shipMode==='pickup'?' on':''}" data-act="ship" data-mode="pickup"><div><div class="t">Самовывоз</div><div class="s">Симферопольское шоссе, 17А</div></div><div class="r ok">Бесплатно</div></div>
+    <div class="opt${shipMode==='courier'?' on':''}" data-act="ship" data-mode="courier"><div><div class="t">Доставка</div><div class="s">Стоимость обсудит менеджер</div></div></div>
+    <div id="courier" class="${shipMode==='courier'?'':'hidden'}" style="margin-top:12px;">
+      <input id="addr" class="field" placeholder="Город, улица, дом, квартира" autocomplete="street-address" value="${esc(load('sh_addr',''))}">
+      <button class="btn ghost" data-act="find-addr">Найти адрес на карте</button>
+      <div id="map"><div class="map-msg">Карта загружается…</div></div>
+      <div id="addr-found" class="muted" style="font-size:13px;"></div>
+    </div></div>`;
+  h+=`<div class="box"><div class="sum-row"><span>Товары (${lines.length})</span><span>${money(sum)} ₽</span></div><div class="sum-row"><span>Доставка</span><span>${shipMode==='courier'?'обсудит менеджер':'<span class="ok">бесплатно</span>'}</span></div><div class="sum-row big"><span>Итого</span><span>${money(sum)} ₽</span></div></div>
+    <button class="btn big" id="checkout-btn" data-act="checkout">Оформить заказ</button>
+    <p class="muted" style="font-size:13px;line-height:1.5;margin-top:10px;text-align:center;">Менеджер проверит заказ и свяжется с вами. Оплата — после подтверждения: онлайн или при получении.</p>`;
+  el.innerHTML=h;
+  if(shipMode==='courier')initMap();
+}
+async function checkout(){
+  const lines=cartLines();
+  if(!lines.length)return;
+  if(!user){afterLogin=checkout;openLogin();toast('Войдите, чтобы оформить заказ');return;}
+  let address='';
+  if(shipMode==='courier'){address=($('addr')&&$('addr').value.trim())||'';if(!address){toast('Напишите адрес доставки');$('addr').focus();return;}save('sh_addr',address);}
+  const btn=$('checkout-btn');btn.disabled=true;btn.textContent='Оформляем…';
+  const items=lines.map(({p,q})=>({id:p.id,name:p.name,price:p.price,qty:q,unit:p.unit,emoji:'📦'}));
+  try{
+    const o=await api('/orders',{method:'POST',body:{items,total:cartSum(),delivery:shipMode==='courier'?'Курьером':'Самовывоз',address,name:user.name||'',phone:user.phone}});
+    cart={};save('sh_cart',cart);updateBadge();
+    document.querySelectorAll('.card').forEach(c=>refreshCards(c.dataset.id));
+    $('cart-list').innerHTML=`<div class="done"><div class="big-ico">✅</div><h2 style="font-size:22px;margin-bottom:8px;">Заказ оформлен${o&&o.id?' №'+esc(o.id):''}</h2><p class="muted" style="line-height:1.6;margin-bottom:22px;">Сумма: ${money(o&&o.total!=null?o.total:0)} ₽<br>Менеджер проверит заказ и свяжется с вами.<br>Статус — в разделе «Профиль → Мои заказы».</p><button class="btn big" data-act="nav" data-to="#profile" style="max-width:320px;margin:0 auto 10px;">Мои заказы</button><button class="btn ghost big" data-act="nav" data-to="#" style="max-width:320px;margin:0 auto;">Продолжить покупки</button></div>`;
+  }catch(e){
+    btn.disabled=false;btn.textContent='Оформить заказ';
+    if(e.status!==401)toast(e.message||'Не удалось оформить заказ');
   }
-  const STATUS_STEPS=['Новый','Оплата','Сборка','Готов к выдаче'];
-  const STATUS_DELIVERY=['Новый','Оплата','Сборка','Едет по адресу','Доставлен'];
-  function updateProfile(){
-    updateLoginChip();
-    const el=document.getElementById('profile-content');
-    if(!user){
-      el.innerHTML=`<div class="profile-hero"><div class="ava">👤</div><h2 style="font-size:24px;font-weight:800;margin-bottom:8px;">Вход в профиль</h2><p style="color:var(--muted);margin-bottom:24px;">Войдите, чтобы делать заказы<br>и отслеживать их статус</p><button class="checkout-btn" style="max-width:280px;margin:0 auto;" onclick="openLogin()">Войти по номеру</button></div>`;
-      return;
-    }
-    el.innerHTML=`<div style="padding-top:24px;"><div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;"><div class="ava" style="margin:0;">👤</div><div><div style="font-size:22px;font-weight:800;">${user.name||''}</div><div style="color:var(--muted);">${user.phone}</div></div></div><button class="checkout-btn" onclick="showMyOrders()">📦 Мои заказы</button><button class="checkout-btn" style="background:var(--surface2);margin-top:10px;" onclick="openEditProfile()">✏️ Редактировать профиль</button><button class="checkout-btn" style="background:var(--surface2);margin-top:10px;" onclick="logout()">Выйти</button><div id="my-orders" style="margin-top:20px;"></div></div>`;
-  }
-  function openEditProfile(){
-    const newName=prompt('Ваше имя:',user.name||'');
-    if(newName===null)return; // отмена
-    const name=newName.trim();
-    if(!name){alert('Имя не может быть пустым');return;}
-    apiSend('/user/'+user.phone.replace(/\D/g,''),'PUT',{name:name}).then(()=>{
-      user.name=name;localStorage.setItem('sh_user',JSON.stringify(user));
-      updateProfile();
-      alert('Профиль обновлён ✅');
-    }).catch(e=>{alert('Не удалось сохранить');console.error(e);});
-  }
-  function showMyOrders(){
-    const box=document.getElementById('my-orders');if(!box||!user)return;
-    box.innerHTML='<div class="loading" style="padding:30px;"><div class="spinner"></div>Загрузка заказов…</div>';
-    apiGet('/orders?phone='+encodeURIComponent(user.phone)).then(data=>{
-      let orders=data||[];
-      if(!orders.length){box.innerHTML='<div class="empty" style="padding:30px;">У вас пока нет заказов</div>';return;}
-      box.innerHTML=orders.map(o=>{
-        const isDelivery=(o.delivery&&(o.delivery.indexOf('урьер')>=0||o.delivery.indexOf('оставка')>=0))||(o.address&&o.address.length>0);
-        const steps=isDelivery?STATUS_DELIVERY:STATUS_STEPS;
-        const step=typeof o.status_order==='number'?o.status_order:-1;
-        const dt=o.created_at?new Date(o.created_at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
-        const itemsList=(o.items||[]).map(it=>`${it.emoji||'📦'} ${it.name} × ${it.qty}`).join('<br>');
-        let statusBlock='';
-        if(step===-1){
-          statusBlock=`<div style="background:rgba(59,130,246,.15);border-radius:12px;padding:14px;text-align:center;"><div style="font-size:15px;font-weight:700;color:#60a5fa;">🕓 Новый заказ</div><div style="color:var(--muted);font-size:13px;margin-top:4px;">Менеджер проверяет и скоро свяжется с вами</div></div>`;
-        } else {
-          statusBlock=`<div style="display:flex;align-items:flex-start;">`+steps.map((s,i)=>`<div style="flex:1;text-align:center;"><div style="width:24px;height:24px;border-radius:50%;margin:0 auto 4px;background:${i<=step?'var(--accent)':'var(--surface2)'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">${i<=step?'✓':i+1}</div><div style="font-size:10px;color:${i<=step?'var(--accent)':'var(--muted)'};">${s}</div></div>`).join('<div style="flex:0.3;height:2px;background:var(--border);margin-top:11px;"></div>')+`</div>`;
-        }
-        let payBlock='';
-        const lastStep=steps.length-1;
-        if(o.paid){
-          payBlock=`<div style="margin-top:14px;text-align:center;color:var(--green);font-weight:700;">✅ Оплачено онлайн</div>`;
-        } else if(o.pay_type==='cash'||o.paid_cash){
-          if(step>=lastStep){
-            payBlock=`<div style="margin-top:14px;text-align:center;color:var(--green);font-weight:700;">✅ Оплачено наличными</div>`;
-          } else {
-            payBlock=`<div style="margin-top:14px;text-align:center;color:var(--muted);font-size:14px;">💵 Оплата наличными при получении</div>`;
-          }
-        } else if(step===0){
-          payBlock=`<button class="checkout-btn" style="margin-top:14px;" onclick="payOrder('${o.id}')">💳 Оплатить картой — ${fmt(o.total)} ₽</button>`;
-        }
-        // строка доставки с ценой
-        const delivCost=o.delivery_cost||0;
-        const delivLine=isDelivery?`🚚 ${o.address||''}${delivCost?' · доставка '+fmt(delivCost)+' ₽':''}`:'🏪 Самовывоз';
-        return `<div class="info-card" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span style="color:var(--muted);font-size:13px;">${dt}</span><span class="price">${fmt(o.total)} ₽</span></div><div style="color:var(--text);line-height:1.6;margin-bottom:14px;">${itemsList}</div><div style="color:var(--muted);font-size:13px;margin-bottom:14px;">${delivLine}</div>${statusBlock}${payBlock}</div>`;
-      }).join('');
-    }).catch(e=>{console.error(e);box.innerHTML='<div class="empty" style="padding:30px;">Не удалось загрузить заказы</div>';});
-  }
-  function payOrder(id){
-    if(!confirm('Перейти к оплате картой через ЮKassa?'))return;
-    apiSend('/pay/create','POST',{orderId:id}).then(res=>{
-      if(res.url){
-        // переходим на страницу оплаты ЮKassa
-        window.location.href=res.url;
-      }else{
-        alert('Не удалось создать платёж');
-      }
-    }).catch(e=>{
-      console.error(e);
-      alert('Оплата временно недоступна. Свяжитесь с менеджером.');
-    });
-  }
-  function switchView(v){
-    ['catalog','cats','cart','fav','chat','profile'].forEach(n=>{const el=document.getElementById('view-'+n);if(el)el.classList.toggle('hidden',n!==v);});
-    document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
-    if(v==='cart')renderCart();if(v==='fav')renderFav();if(v==='profile')updateProfile();if(v==='cats')renderCatsGrid();if(v==='chat')openChat();
-    window.scrollTo(0,0);
-  }
-  // ===== ЭКРАН КАТЕГОРИЙ =====
-  function renderCatsGrid(){
-    const box=document.getElementById('cats-grid');if(!box)return;
-    const icons={'Инструменты':'🔧','Материалы':'🧱','Сантехника':'🚿','Отделка':'🎨','Электрика':'💡'};
-    const cats=categories.filter(c=>c!=='Все');
-    box.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">'+cats.map(c=>
-      `<div onclick="selectCatFromGrid('${c.replace(/'/g,"")}')" style="background:var(--surface2);border-radius:16px;padding:24px 16px;text-align:center;cursor:pointer;"><div style="font-size:40px;margin-bottom:8px;">${icons[c]||'📦'}</div><div style="font-weight:700;">${c}</div></div>`
-    ).join('')+'</div>';
-  }
-  function selectCatFromGrid(cat){
-    currentCat=cat;switchView('catalog');
-    setTimeout(()=>{renderCats();renderProducts();},50);
-  }
+}
 
-  // ===== ЧАТ С АДМИНОМ =====
-  const MANAGER_PHONE='+7 925 008 77 88';
-  let chatTimer=null;
-  function openChat(){
-    const box=document.getElementById('view-chat');if(!box)return;
-    if(!user){box.innerHTML='<div style="padding:40px 20px;text-align:center;"><div style="font-size:48px;margin-bottom:16px;">💬</div><h2 style="margin-bottom:10px;">Чат с менеджером</h2><p style="color:var(--muted);margin-bottom:20px;">Войдите, чтобы написать менеджеру</p><button class="checkout-btn" onclick="openLogin()">Войти</button></div>';return;}
-    box.innerHTML=`
-      <div style="position:sticky;top:0;background:var(--bg);padding:16px 0;border-bottom:1px solid var(--border);z-index:5;">
-        <div style="font-weight:800;font-size:18px;">💬 Менеджер StroyHous</div>
-        <a href="tel:${MANAGER_PHONE.replace(/\s/g,'')}" style="color:var(--accent);font-size:14px;text-decoration:none;">📞 ${MANAGER_PHONE}</a>
-      </div>
-      <div id="chat-messages" style="padding:16px 0 90px;min-height:300px;"><div class="loading"><div class="spinner"></div></div></div>
-      <div style="position:fixed;left:0;right:0;bottom:84px;background:var(--bg);padding:10px 16px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);max-width:600px;margin:0 auto;z-index:50;">
-        <label style="cursor:pointer;font-size:24px;flex-shrink:0;">📎<input type="file" accept="image/*" style="display:none;" onchange="sendChatPhoto(this)"></label>
-        <input id="chat-input" class="field" style="margin:0;flex:1;" placeholder="Сообщение…" onkeydown="if(event.key==='Enter')sendChatMsg()">
-        <button onclick="sendChatMsg()" style="flex-shrink:0;background:var(--accent);color:#fff;border:none;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;">➤</button>
-      </div>`;
-    loadChatMessages();
-    if(chatTimer)clearInterval(chatTimer);
-    chatTimer=setInterval(()=>{if(!document.getElementById('view-chat').classList.contains('hidden'))loadChatMessages(true);},5000);
+// ---------- карта для доставки (загружается только когда нужна) ----------
+let ymapsP=null, ymap=null, ymark=null;
+function loadYmaps(){
+  if(window.ymaps)return Promise.resolve(window.ymaps);
+  if(!ymapsP)ymapsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://api-maps.yandex.ru/2.1/?apikey=c173e7c0-c0a8-4813-b5cb-989723160036&lang=ru_RU';s.onload=()=>window.ymaps.ready(()=>res(window.ymaps));s.onerror=()=>{ymapsP=null;rej(new Error('map'));};document.head.appendChild(s);});
+  return ymapsP;
+}
+function initMap(){
+  const el=$('map');if(!el)return;
+  loadYmaps().then(ym=>{
+    if(!$('map'))return;
+    if(ymap){try{ymap.destroy();}catch(_){}ymap=null;ymark=null;}
+    $('map').innerHTML='';
+    ymap=new ym.Map($('map'),{center:[SHOP.lat,SHOP.lon],zoom:10,controls:['zoomControl','geolocationControl']});
+    ymap.geoObjects.add(new ym.Placemark([SHOP.lat,SHOP.lon],{hintContent:'Магазин StroyHous'},{preset:'islands#orangeShoppingIcon'}));
+    ymap.events.add('click',e=>setPoint(e.get('coords')));
+  }).catch(()=>{if($('map'))$('map').innerHTML='<div class="map-msg">Карта не загрузилась. Просто напишите адрес — менеджер уточнит.</div>';});
+}
+function setPoint(c){
+  if(!ymap||!window.ymaps)return;
+  if(ymark)ymap.geoObjects.remove(ymark);
+  ymark=new ymaps.Placemark(c,{hintContent:'Адрес доставки'},{preset:'islands#blueHomeIcon'});
+  ymap.geoObjects.add(ymark);
+}
+async function findAddress(){
+  const a=$('addr').value.trim();if(!a){toast('Напишите адрес');return;}
+  const f=$('addr-found');f.textContent='Ищем…';
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ru&countrycodes=ru&q='+encodeURIComponent(a));
+    const d=await r.json();
+    if(!d||!d.length){f.textContent='Адрес не найден. Уточните город, улицу и дом — или просто оставьте как есть.';return;}
+    f.textContent='Найдено: '+d[0].display_name;
+    const c=[parseFloat(d[0].lat),parseFloat(d[0].lon)];
+    if(ymap){ymap.setCenter(c,15);setPoint(c);}
+  }catch(_){f.textContent='Поиск на карте сейчас недоступен. Адрес всё равно уйдёт менеджеру.';}
+}
+
+// =====================================================================
+//  Карточка товара
+// =====================================================================
+let pd=null, pdQty=1, pdKeep=false;   // pdKeep — смена размера/цвета: остаёмся на том же месте карточки
+async function getDetails(id){
+  if(details[id])return details[id];
+  await catalogReady;
+  let d;
+  if(localCat){d=CatalogCore.details(localCat,id);if(d)d.similar=CatalogCore.similar(localCat,d.id,12).map(x=>CatalogCore.lite(localCat,localCat.byId[x]));}
+  else d=await api('/products/'+encodeURIComponent(id));
+  if(!d)throw new Error('Товар не найден');
+  details[id]=d;if(d.id!==id)details[d.id]=d;
+  return d;
+}
+async function openProduct(id,how){
+  id=resolveId(id);
+  if(how!=='route'){go('#p'+id,how==='replace');return;}
+  const m=$('pd-modal'), sheet=$('pd');
+  const keep=m.classList.contains('open')&&pdKeep&&!!pd;pdKeep=false;
+  m.classList.add('open');document.body.classList.add('lock');
+  const lite=byId[id];
+  if(!details[id]){
+    if(keep)sheet.classList.add('busy');
+    else sheet.innerHTML=topBar(id)+`<div class="pd"><div class="pd-left"><div class="gal"><div class="gal-track"><div>${lite?picHTML(lite.image,lite.name):''}</div></div></div></div><div class="pd-right">${lite?`<div class="pd-price">${priceHTML(lite)}</div><h1 class="pd-name">${esc(lite.name)}</h1>`:''}<div class="loading" style="padding:30px"><div class="spinner"></div></div></div></div>`;
   }
-  function loadChatMessages(silent){
-    apiGet('/messages/'+user.phone.replace(/\D/g,'')).then(msgs=>{
-      const box=document.getElementById('chat-messages');if(!box)return;
-      if(!msgs.length){box.innerHTML='<div style="text-align:center;color:var(--muted);padding:40px 0;">Напишите первое сообщение менеджеру 👋</div>';return;}
-      box.innerHTML=msgs.map(m=>{
-        const mine=m.sender==='client';
-        const img=m.image?`<img src="${m.image.indexOf('http')===0?m.image:(LOCAL?'http://localhost:3000':'https://api.stroyhous.ru')+m.image}" style="max-width:200px;border-radius:10px;margin-top:${m.text?'6px':'0'};display:block;">`:'';
-        const time=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-        return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin-bottom:10px;"><div style="max-width:75%;background:${mine?'var(--accent)':'var(--surface2)'};color:${mine?'#fff':'var(--text)'};padding:10px 14px;border-radius:16px;border-bottom-${mine?'right':'left'}-radius:4px;">${m.text?`<div>${m.text}</div>`:''}${img}<div style="font-size:11px;opacity:.7;margin-top:4px;text-align:right;">${time}</div></div></div>`;
-      }).join('');
-      if(!silent)box.scrollIntoView(false),window.scrollTo(0,document.body.scrollHeight);
-    }).catch(e=>console.error(e));
+  if(!keep)sheet.scrollTop=0;
+  try{
+    const d=await getDetails(id);
+    if(location.hash!=='#p'+id&&location.hash!=='#p'+d.id)return;
+    pd=d;pdQty=1;renderProduct(keep);
+    recent=[d.id].concat(recent.filter(x=>x!==d.id)).slice(0,20);save('sh_recent',recent);
+  }catch(e){
+    sheet.innerHTML=topBar(id)+`<div class="empty">${esc(e.status===404?'Этот товар больше не продаётся':e.message)}<br><br><button class="btn ghost" style="width:auto;padding:0 22px;margin:0 auto" data-act="close-pd">К каталогу</button></div>`;
+  }finally{sheet.classList.remove('busy');}
+}
+function topBar(id){
+  return `<div class="pd-top"><button class="icon-btn" data-act="close-pd" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="grp"><button class="icon-btn" data-act="share" aria-label="Поделиться"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button><button class="icon-btn${favorites[id]?' on':''}" data-act="fav-pd" aria-label="В избранное">${HEART}</button></div></div>`;
+}
+function textHTML(lines){
+  let h='',ul=false;
+  lines.forEach((l,i)=>{
+    if(/^•/.test(l)){if(!ul){h+='<ul>';ul=true;}h+='<li>'+esc(l.replace(/^•\s*/,''))+'</li>';return;}
+    if(ul){h+='</ul>';ul=false;}
+    if(/^(Обратите внимание|Внимание)/i.test(l))h+=`<p class="note">${esc(l)}</p>`;
+    else if(i<lines.length-1&&l.length<=70&&!/[.,;:!…\d)%]$/.test(l)&&l.indexOf(':')<0&&l.split(' ').length<=9&&!/^\d/.test(l))h+='<h4>'+esc(l)+'</h4>';
+    else h+='<p>'+esc(l)+'</p>';
+  });
+  if(ul)h+='</ul>';
+  return h;
+}
+function variantsHTML(d){
+  const v=d.variants;if(!v)return '';
+  const cur=v.members.find(m=>m.id===d.id);if(!cur)return '';
+  return v.dims.map(k=>{
+    const vals=[];v.members.forEach(m=>{if(!vals.includes(m.values[k]))vals.push(m.values[k]);});
+    const color=/^(Цвет|Оттенок)/i.test(k);
+    const chips=vals.map(val=>{
+      const target=pickMember(v,cur,k,val);
+      const exact=v.members.some(m=>m.values[k]===val&&v.dims.every(o=>o===k||m.values[o]===cur.values[o]));
+      const on=cur.values[k]===val;
+      return `<button class="val${on?' on':''}${!on&&!exact?' na':''}" data-act="variant" data-target="${esc(target.id)}" aria-pressed="${on}">${color?swatch(val):''}${esc(val)}</button>`;
+    }).join('');
+    return `<div class="dim"><div class="dim-t">${esc(dimTitle(k))}: <b>${esc(cur.values[k])}</b></div><div class="vals">${chips}</div></div>`;
+  }).join('');
+}
+function pickMember(v,cur,k,val){
+  let best=null,bs=-1;
+  for(const m of v.members){if(m.values[k]!==val)continue;const s=v.dims.filter(o=>o!==k&&m.values[o]===cur.values[o]).length;if(s>bs){bs=s;best=m;}}
+  return best||cur;
+}
+function buyBlock(){
+  const q=cart[pd.id]||0, unit=esc(pd.unit||'шт');
+  if(q)return `<div class="step"><button data-act="pd-dec" aria-label="Меньше">−</button><span>${q} ${unit}</span><button data-act="pd-inc" aria-label="Больше">+</button></div><button class="btn big ghost" data-act="nav" data-to="#cart">В корзине · ${money((pd.price||0)*q)} ₽</button>`;
+  return `<div class="step"><button data-act="pdq-dec" aria-label="Меньше">−</button><span>${pdQty} ${unit}</span><button data-act="pdq-inc" aria-label="Больше">+</button></div><button class="btn big" data-act="pd-add">В корзину${pd.price>0&&pdQty>1?' · '+money(pd.price*pdQty)+' ₽':''}</button>`;
+}
+function renderBuy(){document.querySelectorAll('#pd .buy-inline,#pd .buybar').forEach(el=>el.innerHTML=buyBlock());}
+function renderProduct(keepScroll){
+  const d=pd, sheet=$('pd'), st=sheet.scrollTop;
+  const imgs=(d.images&&d.images.length?d.images:[]).map(imgUrl).filter(Boolean);
+  const gal=imgs.length?`<div class="gal"><div class="gal-track" id="gal-track">${imgs.map((u,i)=>`<div><img src="${esc(u)}" alt="${esc(d.name)}${imgs.length>1?' — фото '+(i+1):''}" ${i?'loading="lazy"':''} decoding="async"></div>`).join('')}</div>${imgs.length>1?`<button class="gal-arrow l" data-act="gal" data-d="-1" aria-label="Предыдущее фото">‹</button><button class="gal-arrow r" data-act="gal" data-d="1" aria-label="Следующее фото">›</button><div class="gal-dots">${imgs.map((_,i)=>`<span class="${i?'':'on'}"></span>`).join('')}</div>`:''}</div>${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<button class="${i?'':'on'}" data-act="thumb" data-i="${i}" aria-label="Фото ${i+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:'<div class="gal"><div class="gal-track"><div><div class="noimg">📦</div></div></div></div>';
+  const cat=(d.cats||[])[0]||'';
+  const crumbs=cat?cat.split('/').map((part,i,arr)=>{const full=arr.slice(0,i+1).join('/');return `<button data-act="cat" data-cat="${esc(full)}">${esc(part)}</button>`;}).join('<span>›</span>'):'';
+  const notes=[].concat(...(d.text||[]).map(t=>t.lines)).filter(l=>/цена указана за/i.test(l)).slice(0,1);
+  const stock=d.stock>0?'<span class="stock"><i></i>В наличии</span>':'<span class="stock order"><i></i>Под заказ</span>';
+  const specs=d.specs||[];
+  const specRows=(arr)=>arr.map(([k,v])=>`<tr><td>${esc(dimTitle(k))}</td><td>${esc(v)}</td></tr>`).join('');
+  const mainText=(d.text||[]).filter(t=>t.title==='Описание');
+  const otherText=(d.text||[]).filter(t=>t.title!=='Описание');
+  const descLines=[].concat(...mainText.map(t=>t.lines)).filter(l=>!notes.includes(l));
+  const descLen=descLines.join(' ').length;
+  const specsHTML=specs.length?`<div class="pd-sec pd-specs"><h3>Характеристики</h3><table class="specs" id="specs">${specRows(specs.slice(0,8))}</table>${specs.length>8?`<button class="link" data-act="all-specs">Все характеристики (${specs.length})</button>`:''}</div>`:'';
+  let secs='';
+  if(descLines.length)secs+=`<div class="pd-sec"><h3>Описание</h3><div class="desc${descLen>700?' cut':''}" id="desc">${textHTML(descLines)}</div>${descLen>700?'<button class="link" data-act="more-desc">Читать полностью</button>':''}</div>`;
+  otherText.forEach(t=>{secs+=`<div class="pd-sec"><h3>${esc(t.title)}</h3><div class="desc">${textHTML(t.lines)}</div></div>`;});
+  secs+=`<div class="pd-sec"><h3>Получение и оплата</h3><div class="info-rows"><div><span>Самовывоз, Симферопольское ш., 17А</span><span class="ok">бесплатно</span></div><div><span>Доставка по Москве и области</span><span>по договорённости</span></div><div><span>Оплата</span><span>онлайн или при получении</span></div></div></div>`;
+  const sim=(d.similar||[]);
+  if(sim.length)secs+=`<div class="pd-sec"><h3>Похожие товары</h3><div class="strip">${sim.map(miniHTML).join('')}</div></div>`;
+  sheet.innerHTML=topBar(d.id)+`<div class="pd"><div class="pd-left">${gal}</div><div class="pd-right"><div class="pd-price">${priceHTML(d)}</div><h1 class="pd-name">${esc(d.name)}</h1>${crumbs?`<div class="crumbs">${crumbs}</div>`:''}${stock}${notes.length?`<div class="note">${esc(notes[0])}</div>`:''}${variantsHTML(d)}<div class="buy-inline"></div>${specsHTML}</div><div style="grid-column:1/-1">${secs}</div></div><div class="buybar"></div>`;
+  renderBuy();
+  sheet.scrollTop=keepScroll?st:0;
+  const tr=$('gal-track');
+  if(tr&&imgs.length>1)tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth);document.querySelectorAll('#pd .gal-dots span').forEach((s,j)=>s.classList.toggle('on',i===j));document.querySelectorAll('#pd .thumbs button').forEach((s,j)=>s.classList.toggle('on',i===j));},{passive:true});
+  document.title=d.name+' — StroyHous';
+}
+function galGo(i){const tr=$('gal-track');if(!tr)return;const n=tr.children.length;i=(i+n)%n;tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'});}
+function closeProduct(){
+  $('pd-modal').classList.remove('open');document.body.classList.remove('lock');pd=null;
+  document.title='StroyHous — Магазин стройматериалов';
+}
+async function shareProduct(){
+  if(!pd)return;
+  const url=location.origin+location.pathname+'#p'+pd.id;
+  try{
+    if(navigator.share){await navigator.share({title:pd.name,url});return;}
+    await navigator.clipboard.writeText(url);toast('Ссылка скопирована');
+  }catch(_){}
+}
+
+// =====================================================================
+//  Вход и регистрация
+// =====================================================================
+function normPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d;}
+function fmtPhoneInput(el){
+  let d=el.value.replace(/\D/g,'');if(d[0]==='8')d='7'+d.slice(1);if(d&&d[0]!=='7')d='7'+d;d=d.slice(0,11);
+  const p=d.slice(1);let s='+7';
+  if(p.length)s+=' '+p.slice(0,3);if(p.length>3)s+=' '+p.slice(3,6);if(p.length>6)s+='-'+p.slice(6,8);if(p.length>8)s+='-'+p.slice(8,10);
+  el.value=s;
+}
+['login-phone','reg-phone'].forEach(id=>$(id).addEventListener('input',e=>fmtPhoneInput(e.target)));
+function openLogin(){setAuthMode('login');$('login-modal').classList.add('open');document.body.classList.add('lock');}
+function closeLogin(){$('login-modal').classList.remove('open');if(!$('pd-modal').classList.contains('open'))document.body.classList.remove('lock');afterLogin=null;}
+function setAuthMode(m){
+  const reg=m==='reg';
+  $('login-title').textContent=reg?'Регистрация':'Вход';
+  $('tab-login').classList.toggle('on',!reg);$('tab-reg').classList.toggle('on',reg);
+  $('step-login').classList.toggle('hidden',reg);$('step-reg').classList.toggle('hidden',!reg);
+}
+function loggedIn(res,name){
+  user={name:(res.user&&res.user.name)||name||'',phone:(res.user&&res.user.phone)||'',token:res.token||''};
+  save('sh_user',user);
+  const next=afterLogin;afterLogin=null;
+  $('login-modal').classList.remove('open');if(!$('pd-modal').classList.contains('open'))document.body.classList.remove('lock');
+  updateProfile();
+  if(!$('view-chat').classList.contains('hidden'))openChat();
+  if(next)next();
+}
+async function doLogin(){
+  const phone=normPhone($('login-phone').value), pass=$('login-pass').value;
+  if(phone.length!==11){toast('Введите номер телефона полностью');return;}
+  if(!pass){toast('Введите пароль');return;}
+  const b=$('login-btn');b.disabled=true;b.textContent='Входим…';
+  try{const res=await api('/login',{method:'POST',body:{phone,password:pass}});loggedIn(res);toast('Вы вошли ✅');}
+  catch(e){toast(e.status===404?'Этот номер не зарегистрирован — нажмите «Регистрация»':e.status===401?'Неверный пароль':e.message);}
+  finally{b.disabled=false;b.textContent='Войти';}
+}
+async function regFinish(){
+  const name=$('reg-name').value.trim(), phone=normPhone($('reg-phone').value), pass=$('reg-pass').value;
+  const code=$('reg-code').value.replace(/\D/g,'');
+  if(!name){toast('Введите ваше имя');return;}
+  if(phone.length!==11){toast('Введите номер телефона полностью');return;}
+  if(!pass.trim()){toast('Придумайте пароль');return;}
+  if(tgBot.enabled&&code.length!==6){toast('Введите 6-значный код из Telegram-бота');return;}
+  const b=$('reg-btn');b.disabled=true;b.textContent='Регистрируем…';
+  try{const res=await api('/register',{method:'POST',body:{phone,name,password:pass,code}});loggedIn(res,name);toast('Регистрация завершена ✅');}
+  catch(e){toast(e.message||'Ошибка регистрации');}
+  finally{b.disabled=false;b.textContent='Зарегистрироваться';}
+}
+async function logout(){
+  try{if(user&&user.token)await api('/logout',{method:'POST'});}catch(_){}
+  user=null;save('sh_user',null);updateProfile();toast('Вы вышли');
+}
+
+// =====================================================================
+//  Профиль и заказы
+// =====================================================================
+const STEPS=['Новый','Оплата','Сборка','Готов к выдаче'], STEPS_DELIV=['Новый','Оплата','Сборка','Едет по адресу','Доставлен'];
+function updateProfile(){
+  const el=$('profile');
+  if(!user){
+    el.innerHTML=`<div class="done"><div class="ava" style="margin:0 auto 16px;">👤</div><h2 style="font-size:22px;margin-bottom:8px;">Вход в профиль</h2><p class="muted" style="margin-bottom:22px;">Войдите, чтобы оформлять заказы<br>и следить за их статусом</p><button class="btn big" style="max-width:300px;margin:0 auto;" data-act="login">Войти или зарегистрироваться</button></div>`;
+    return;
   }
-  function sendChatMsg(){
-    const inp=document.getElementById('chat-input');const text=inp.value.trim();if(!text)return;
-    inp.value='';
-    apiSend('/messages','POST',{phone:user.phone.replace(/\D/g,''),sender:'client',text:text,name:user.name||''}).then(()=>{
-      loadChatMessages();
-    }).catch(e=>{console.error(e);alert('Не отправилось');});
-  }
-  function sendChatPhoto(input){
-    const file=input.files[0];if(!file)return;
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:14px;margin:10px 0 20px;"><div class="ava">👤</div><div style="min-width:0;"><div style="font-size:20px;font-weight:800;" id="prof-name">${esc(user.name||'Без имени')}</div><div class="muted">+${esc(user.phone)}</div></div></div>
+    <div id="name-edit" class="hidden box"><input id="name-inp" class="field" maxlength="80" placeholder="Ваше имя"><div style="display:flex;gap:8px;"><button class="btn" data-act="name-save">Сохранить</button><button class="btn ghost" data-act="name-cancel">Отмена</button></div></div>
+    <div style="display:flex;gap:8px;margin-bottom:22px;"><button class="btn ghost" data-act="name-edit">Изменить имя</button><button class="btn ghost" data-act="logout">Выйти</button></div>
+    <h3 class="row-title">Мои заказы</h3><div id="orders"><div class="loading" style="padding:30px;"><div class="spinner"></div></div></div>`;
+  loadOrders();
+}
+async function loadOrders(){
+  const box=$('orders');if(!box||!user)return;
+  try{
+    const orders=await api('/orders?phone='+encodeURIComponent(user.phone));
+    if(!orders||!orders.length){box.innerHTML='<div class="empty" style="padding:30px;">Заказов пока нет</div>';return;}
+    box.innerHTML=orders.map(orderHTML).join('');
+  }catch(e){if(e.status!==401)box.innerHTML=`<div class="empty" style="padding:30px;">Не удалось загрузить заказы.<br>${esc(e.message)}</div>`;}
+}
+function orderHTML(o){
+  const deliv=/урьер|оставк/.test(o.delivery||'')||!!(o.address&&o.address.length);
+  const steps=deliv?STEPS_DELIV:STEPS, step=typeof o.status_order==='number'?o.status_order:-1;
+  const dt=o.created_at?new Date(o.created_at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
+  const items=(o.items||[]).map(it=>`${esc(it.name)} × ${esc(it.qty)}${it.unit&&it.unit!=='шт'?' '+esc(it.unit):''}`).join('<br>');
+  let status;
+  if(step<0)status='<div style="background:rgba(59,130,246,.14);border-radius:12px;padding:12px;text-align:center;"><b style="color:#60a5fa;">🕓 Новый заказ</b><div class="muted" style="font-size:13px;margin-top:3px;">Менеджер проверяет и скоро свяжется с вами</div></div>';
+  else status='<div class="steps">'+steps.map((s,i)=>`<div class="s${i<=step?' on':''}"><i>${i<=step?'✓':i+1}</i>${esc(s)}</div>`).join('<div class="ln"></div>')+'</div>';
+  let pay='';
+  if(o.paid)pay='<div class="ok" style="margin-top:12px;text-align:center;font-weight:700;">✅ Оплачено онлайн</div>';
+  else if(o.pay_type==='cash'||o.paid_cash)pay=`<div style="margin-top:12px;text-align:center;font-weight:600;" class="${step>=steps.length-1?'ok':'muted'}">${step>=steps.length-1?'✅ Оплачено наличными':'💵 Оплата при получении'}</div>`;
+  else if(step===0)pay=`<button class="btn big" style="margin-top:12px;" data-act="pay" data-order="${esc(o.id)}">Оплатить картой — ${money(o.total)} ₽</button>`;
+  const dc=Number(o.delivery_cost)||0;
+  return `<div class="order"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;"><span class="muted" style="font-size:13px;">№${esc(o.id)} · ${esc(dt)}</span><b>${money(o.total)} ₽</b></div><div style="line-height:1.55;font-size:14px;margin-bottom:10px;">${items}</div><div class="muted" style="font-size:13px;margin-bottom:12px;">${deliv?'🚚 '+esc(o.address||'Доставка')+(dc?' · доставка '+money(dc)+' ₽':''):'🏪 Самовывоз'}</div>${status}${pay}</div>`;
+}
+async function payOrder(id){
+  try{const r=await api('/pay/create',{method:'POST',body:{orderId:id}});if(r&&r.url)location.href=r.url;else toast('Не удалось создать платёж');}
+  catch(e){if(e.status!==401)toast('Оплата картой пока недоступна. Напишите менеджеру в чат');}
+}
+async function saveName(){
+  const name=$('name-inp').value.trim();if(!name){toast('Имя не может быть пустым');return;}
+  try{await api('/user/'+user.phone,{method:'PUT',body:{name}});user.name=name;save('sh_user',user);updateProfile();toast('Сохранено');}
+  catch(e){if(e.status!==401)toast('Не удалось сохранить');}
+}
+
+// =====================================================================
+//  Чат с менеджером
+// =====================================================================
+let chatTimer=null, chatCount=-1;
+function openChat(){
+  const box=$('view-chat');
+  if(!user){box.innerHTML=`<div class="done"><div class="big-ico">💬</div><h2 style="font-size:22px;margin-bottom:8px;">Чат с менеджером</h2><p class="muted" style="margin-bottom:20px;">Войдите, чтобы написать менеджеру.<br>Или позвоните: <a href="tel:+79250087788" style="color:var(--accent);text-decoration:none;font-weight:700;">${MANAGER_PHONE}</a></p><button class="btn big" style="max-width:300px;margin:0 auto;" data-act="login">Войти</button></div>`;return;}
+  box.innerHTML=`<div class="chat-head"><b style="font-size:18px;">Менеджер StroyHous</b><br><a href="tel:+79250087788" style="color:var(--accent);font-size:14px;text-decoration:none;">📞 ${MANAGER_PHONE}</a></div><div class="msgs" id="msgs"><div class="loading"><div class="spinner"></div></div></div><div class="chat-input"><div><label aria-label="Отправить фото">📎<input type="file" accept="image/*" id="chat-file" hidden></label><input id="chat-text" class="field" placeholder="Сообщение…" maxlength="2000" enterkeyhint="send"><button class="send" data-act="chat-send" aria-label="Отправить">➤</button></div></div>`;
+  $('chat-text').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+  $('chat-file').addEventListener('change',e=>sendChatPhoto(e.target));
+  chatCount=-1;loadChat();
+  clearInterval(chatTimer);chatTimer=setInterval(()=>{if(!$('view-chat').classList.contains('hidden')&&user&&!document.hidden)loadChat();},5000);
+}
+async function loadChat(){
+  try{
+    const msgs=await api('/messages/'+user.phone);
+    const box=$('msgs');if(!box)return;
+    if(msgs.length===chatCount)return;
+    chatCount=msgs.length;
+    if(!msgs.length){box.innerHTML='<div class="empty" style="padding:40px 0;">Напишите первое сообщение менеджеру 👋</div>';return;}
+    box.innerHTML=msgs.map(m=>{
+      const me=m.sender==='client', img=m.image?imgUrl(m.image):'';
+      const t=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="msg${me?' me':''}"><div>${m.text?esc(m.text):''}${img?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="Фото" loading="lazy"></a>`:''}<time>${esc(t)}</time></div></div>`;
+    }).join('');
+    window.scrollTo(0,document.body.scrollHeight);
+  }catch(e){}
+}
+async function sendChat(){
+  const inp=$('chat-text'), text=inp.value.trim();if(!text)return;
+  inp.value='';
+  try{await api('/messages',{method:'POST',body:{phone:user.phone,sender:'client',text,name:user.name||''}});loadChat();}
+  catch(e){inp.value=text;if(e.status!==401)toast(e.message||'Не отправилось');}
+}
+async function sendChatPhoto(input){
+  const file=input.files[0];input.value='';if(!file)return;
+  if(file.size>8*1024*1024){toast('Фото больше 8 МБ');return;}
+  toast('Отправляем фото…');
+  try{
     const fd=new FormData();fd.append('photo',file);
-    fetch(API+'/upload',{method:'POST',body:fd}).then(r=>r.json()).then(res=>{
-      if(res.url){
-        apiSend('/messages','POST',{phone:user.phone.replace(/\D/g,''),sender:'client',image:res.url,name:user.name||''}).then(()=>loadChatMessages());
-      }
-    }).catch(e=>{console.error(e);alert('Фото не отправилось');});
-    input.value='';
-  }
+    const r=await fetch(API+'/upload',{method:'POST',headers:authHeaders(),body:fd});
+    const res=await r.json().catch(()=>({}));
+    if(!r.ok||!res.url){if(r.status===401&&res.relogin)sessionExpired();else toast(res.error||'Фото не отправилось');return;}
+    await api('/messages',{method:'POST',body:{phone:user.phone,sender:'client',image:res.url,name:user.name||''}});loadChat();
+  }catch(e){toast('Фото не отправилось');}
+}
 
-  loadProducts();loadCategories();updateLoginChip();
+// =====================================================================
+//  Навигация: #cart, #fav, #profile, #chat, #p123 (товар)
+// =====================================================================
+function go(hash,replace){
+  hash=hash||'#';
+  if(location.hash===hash||(hash==='#'&&!location.hash)){route();return;}
+  if(replace)history.replaceState(null,'',hash==='#'?location.pathname+location.search:hash);
+  else history.pushState(null,'',hash==='#'?location.pathname+location.search:hash);
+  route();
+}
+function showView(v){
+  $('toast').classList.remove('show');
+  ['catalog','fav','cart','chat','profile'].forEach(n=>$('view-'+n).classList.toggle('hidden',n!==v));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  document.querySelector('.searchbar').classList.toggle('hidden',v!=='catalog'&&v!=='fav');
+  if(v==='cart')renderCart();if(v==='fav')renderFav();if(v==='profile')updateProfile();if(v==='chat')openChat();
+}
+let lastView='catalog';
+function route(){
+  const h=location.hash, m=h.match(/^#p(\d+)$/);
+  if(m){if(!$('view-'+lastView)||$('view-'+lastView).classList.contains('hidden'))showView(lastView);openProduct(m[1],'route');return;}
+  if($('pd-modal').classList.contains('open'))closeProduct();
+  const v={'#cart':'cart','#fav':'fav','#profile':'profile','#chat':'chat'}[h]||'catalog';
+  const changed=v!==lastView;
+  lastView=v;showView(v);
+  if(changed)window.scrollTo({top:0});
+}
+window.addEventListener('popstate',route);
+
+// =====================================================================
+//  Нажатия (один обработчик на всю страницу)
+// =====================================================================
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');
+  const holder=e.target.closest('[data-id]');
+  const id=holder&&holder.dataset.id;
+  if(!a){if(holder&&holder.matches('.card,.mini'))openProduct(id);return;}
+  const act=a.dataset.act;
+  if(a.tagName==='A'&&act!=='toast-action')e.preventDefault();
+  switch(act){
+    case 'open':openProduct(id);break;
+    case 'fav':toggleFav(id);break;
+    case 'add':addToCart(id,1);break;
+    case 'inc':setQty(id,(cart[resolveId(id)]||0)+1);break;
+    case 'dec':setQty(id,(cart[resolveId(id)]||0)-1);break;
+    case 'remove':setQty(id,0);toast('Товар удалён из корзины');break;
+    case 'more':renderMore();break;
+    case 'reload':loadCatalog();break;
+    case 'cat':selectCat(a.dataset.cat);if($('pd-modal').classList.contains('open'))closeProduct();break;
+    case 'menu':openDrawer();break;
+    case 'drawer-close':closeDrawer();break;
+    case 'tree-toggle':{const s=$('tr-'+a.dataset.i);if(s)s.classList.toggle('hidden');break;}
+    case 'home':selectCat('');go('#');break;
+    case 'nav':if(a.dataset.to==='#'&&lastView==='catalog'&&!$('pd-modal').classList.contains('open'))window.scrollTo({top:0,behavior:'smooth'});go(a.dataset.to);break;
+    case 'clear-q':$('q').value='';query='';$('q-clear').classList.add('hidden');applyFilters();renderRecent();$('q').focus();break;
+    case 'close-pd':if(window._navDepth>0)history.back();else go(lastView==='catalog'?'#':'#'+lastView,true);break;
+    case 'share':shareProduct();break;
+    case 'fav-pd':if(pd)toggleFav(pd.id);break;
+    case 'variant':pdKeep=true;openProduct(a.dataset.target,'replace');break;
+    case 'gal':{const tr=$('gal-track');if(tr)galGo(Math.round(tr.scrollLeft/tr.clientWidth)+Number(a.dataset.d));break;}
+    case 'thumb':galGo(Number(a.dataset.i));break;
+    case 'all-specs':if(pd){$('specs').innerHTML=pd.specs.map(([k,v])=>`<tr><td>${esc(dimTitle(k))}</td><td>${esc(v)}</td></tr>`).join('');a.remove();}break;
+    case 'more-desc':$('desc').classList.remove('cut');a.remove();break;
+    case 'pdq-inc':pdQty=Math.min(100000,pdQty+1);renderBuy();break;
+    case 'pdq-dec':pdQty=Math.max(1,pdQty-1);renderBuy();break;
+    case 'pd-add':if(pd){addToCart(pd.id,pdQty);renderBuy();}break;
+    case 'pd-inc':if(pd){setQty(pd.id,(cart[pd.id]||0)+1);renderBuy();}break;
+    case 'pd-dec':if(pd){setQty(pd.id,(cart[pd.id]||0)-1);renderBuy();}break;
+    case 'ship':shipMode=a.dataset.mode;{const addr=$('addr');if(addr)save('sh_addr',addr.value);}renderCart();break;
+    case 'find-addr':findAddress();break;
+    case 'checkout':checkout();break;
+    case 'login':openLogin();break;
+    case 'login-close':closeLogin();break;
+    case 'auth-tab':setAuthMode(a.dataset.mode);break;
+    case 'eye':{const i=$(a.dataset.for);const show=i.type==='password';i.type=show?'text':'password';a.textContent=show?'скрыть':'показать';break;}
+    case 'do-login':doLogin();break;
+    case 'do-reg':regFinish();break;
+    case 'logout':logout();break;
+    case 'name-edit':$('name-edit').classList.remove('hidden');$('name-inp').value=user.name||'';$('name-inp').focus();break;
+    case 'name-cancel':$('name-edit').classList.add('hidden');break;
+    case 'name-save':saveName();break;
+    case 'pay':payOrder(a.dataset.order);break;
+    case 'chat-send':sendChat();break;
+    case 'toast-action':e.preventDefault();$('toast').classList.remove('show');if(toast._fn)toast._fn();break;
+  }
+});
+// сколько шагов истории мы сами добавили — чтобы «назад» не уводил с сайта
+window._navDepth=0;
+const _push=history.pushState.bind(history);
+history.pushState=function(){window._navDepth++;return _push.apply(history,arguments);};
+window.addEventListener('popstate',()=>{window._navDepth=Math.max(0,window._navDepth-1);});
+$('pd-modal').addEventListener('click',e=>{if(e.target.id==='pd-modal')$('pd').querySelector('[data-act="close-pd"]').click();});
+$('login-modal').addEventListener('click',e=>{if(e.target.id==='login-modal')closeLogin();});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if($('login-modal').classList.contains('open'))closeLogin();
+  else if($('drawer').classList.contains('open'))closeDrawer();
+  else if($('pd-modal').classList.contains('open'))$('pd').querySelector('[data-act="close-pd"]').click();
+});
+document.addEventListener('keydown',e=>{if(!$('pd-modal').classList.contains('open'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const tr=$('gal-track');if(tr)galGo(Math.round(tr.scrollLeft/tr.clientWidth)+(e.key==='ArrowRight'?1:-1));}});
+// фото не загрузилось — вместо «битой» картинки заглушка
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||t.dataset.broken)return;t.dataset.broken='1';const d=document.createElement('div');d.className='noimg';d.textContent='📦';t.replaceWith(d);},true);
+
+// =====================================================================
+//  Старт
+// =====================================================================
+// если бот включён, код обязателен — блок показываем всегда (имя бота по умолчанию — наше)
+api('/tg-bot').then(b=>{tgBot=b||tgBot;if(tgBot.enabled){$('reg-tg').classList.remove('hidden');$('reg-tg-link').href='https://t.me/'+encodeURIComponent(tgBot.username||'stroyhous_bot')+'?start=reg';}}).catch(()=>{});
+updateBadge();
+const catalogReady=loadCatalog();
+route();
 </script>
 </body>
 </html>
